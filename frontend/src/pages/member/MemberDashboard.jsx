@@ -65,7 +65,8 @@ function MemberDashboardContent() {
     error, 
     fetchMemberDashboardData,
     refreshDashboard,
-    markNotificationRead 
+    markNotificationRead,
+    markAllNotificationsRead 
   } = useMemberDashboard();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -240,6 +241,7 @@ function MemberDashboardContent() {
           <NotificationSection 
             notifications={notifications}
             markNotificationRead={markNotificationRead}
+            markAllRead={markAllNotificationsRead}
             userId={memberData._id}
           />
         </div>

@@ -1,4 +1,14 @@
 import User from "../models/User.js";
+import { CacheService, CacheKeys } from "../utils/redis.js";
+
+// Invalidate cached notifications and dashboards for a user
+const invalidateUserNotificationCaches = async (userId) => {
+  await Promise.all([
+    CacheService.del(CacheKeys.USER_NOTIFICATIONS(userId)),
+    CacheService.del(CacheKeys.DASHBOARD_MEMBER(userId)),
+    CacheService.del(CacheKeys.DASHBOARD_PT(userId)),
+  ]);
+};
 
 // Get user notifications
 export const getNotifications = async (req, res) => {
@@ -64,6 +74,7 @@ export const markNotificationRead = async (req, res) => {
     }
     
     await user.save();
+    await invalidateUserNotificationCaches(userId);
 
     res.json({ 
       message: deleteAfterRead ? "Notification marked as read and deleted" : "Notification marked as read",
@@ -90,6 +101,7 @@ export const markAllNotificationsRead = async (req, res) => {
     });
 
     await user.save();
+    await invalidateUserNotificationCaches(userId);
 
     res.json({ message: "All notifications marked as read" });
   } catch (error) {
@@ -111,6 +123,7 @@ export const deleteNotification = async (req, res) => {
 
     user.notifications.pull(notificationId);
     await user.save();
+    await invalidateUserNotificationCaches(userId);
 
     res.json({ message: "Notification deleted" });
   } catch (error) {
@@ -131,6 +144,7 @@ export const clearAllNotifications = async (req, res) => {
 
     user.notifications = [];
     await user.save();
+    await invalidateUserNotificationCaches(userId);
 
     res.json({ message: "All notifications cleared" });
   } catch (error) {
@@ -162,51 +176,57 @@ export const getUnreadCount = async (req, res) => {
 export const sendSystemNotification = async (req, res) => {
   try {
     // Check if user is admin
-    if (req.user.role !== 'admin') {
+    if (req.user.role !== "admin") {
       return res.status(403).json({ error: "Admin access required" });
     }
 
-    const { 
-      message, 
-      priority = 'information', 
-      targetUserIds = [], 
+    const {
+      message,
+      priority = "information",
+      targetUserIds = [],
       sendToAll = false,
       targetRole = null, // "member", "physiotherapist", or null for all
-      type = 'system_announcement'
+      type = "system_announcement",
     } = req.body;
 
-    if (!message || message.trim() === '') {
+    if (!message || message.trim() === "") {
       return res.status(400).json({ error: "Message is required" });
     }
 
     // Validate priority
-    const validPriorities = ['critical', 'important', 'update', 'information'];
+    const validPriorities = ["critical", "important", "update", "information"];
     if (!validPriorities.includes(priority)) {
       return res.status(400).json({ error: "Invalid priority level" });
     }
 
     let targetUsers;
-    
+
     if (sendToAll) {
       // Get all active users except admins
-      targetUsers = await User.find({ 
-        role: { $nin: ['admin'] }, 
-        isActive: true 
+      targetUsers = await User.find({
+        role: { $nin: ["admin"] },
+        isActive: true,
       });
-    } else if (targetRole && (targetRole === 'member' || targetRole === 'physiotherapist')) {
+    } else if (
+      targetRole &&
+      (targetRole === "member" || targetRole === "physiotherapist")
+    ) {
       // Get users by specific role
-      targetUsers = await User.find({ 
+      targetUsers = await User.find({
         role: targetRole,
-        isActive: true 
+        isActive: true,
       });
     } else if (targetUserIds && targetUserIds.length > 0) {
       // Get specific users
-      targetUsers = await User.find({ 
+      targetUsers = await User.find({
         _id: { $in: targetUserIds },
-        isActive: true 
+        isActive: true,
       });
     } else {
-      return res.status(400).json({ error: "Either sendToAll, targetRole, or targetUserIds must be specified" });
+      return res.status(400).json({
+        error:
+          "Either sendToAll, targetRole, or targetUserIds must be specified",
+      });
     }
 
     if (targetUsers.length === 0) {
@@ -222,22 +242,33 @@ export const sendSystemNotification = async (req, res) => {
     };
 
     // Send notifications to all target users
-    const updatePromises = targetUsers.map(user => {
+    const updatePromises = targetUsers.map((user) => {
       user.notifications.push(notification);
       return user.save();
     });
 
     await Promise.all(updatePromises);
 
-    console.log(`System notification sent to ${targetUsers.length} users (Priority: ${priority})`);
+    // Invalidate cached notifications and dashboards so the new
+    // notification shows up immediately instead of after cache TTL
+    await Promise.all(
+      targetUsers.flatMap((user) => [
+        CacheService.del(CacheKeys.USER_NOTIFICATIONS(user._id)),
+        CacheService.del(CacheKeys.DASHBOARD_MEMBER(user._id)),
+        CacheService.del(CacheKeys.DASHBOARD_PT(user._id)),
+      ]),
+    );
+
+    console.log(
+      `System notification sent to ${targetUsers.length} users (Priority: ${priority})`,
+    );
 
     res.json({
       message: `System notification sent successfully to ${targetUsers.length} users`,
       sentTo: targetUsers.length,
       priority,
-      type
+      type,
     });
-
   } catch (error) {
     console.error("Error sending system notification:", error);
     res.status(500).json({ error: "Failed to send system notification" });

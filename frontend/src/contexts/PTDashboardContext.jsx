@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useCallback, useEffect } from 'react';
 import { usePTDashboard as usePTDashboardData } from '../hooks/usePTDashboard';
-import { markNotificationRead } from '../api/notifications';
+import { markNotificationRead, markAllNotificationsRead } from '../api/notifications';
 import toast from 'react-hot-toast';
 
 // Context
@@ -16,10 +16,21 @@ export const PTDashboardProvider = ({ children, ptId }) => {
       await markNotificationRead(ptId, notificationId);
       
       // Refresh dashboard data to get updated notifications
-      dashboardData.refreshDashboard();
+      dashboardData.fetchDashboardData();
     } catch (error) {
       console.error('Mark notification as read error:', error);
       toast.error('Failed to mark notification as read');
+    }
+  }, [dashboardData]);
+
+  // Mark all notifications as read
+  const markAllNotificationsReadHandler = useCallback(async () => {
+    try {
+      await markAllNotificationsRead();
+      dashboardData.fetchDashboardData();
+    } catch (error) {
+      console.error('Mark all notifications as read error:', error);
+      toast.error('Failed to mark all notifications as read');
     }
   }, [dashboardData]);
 
@@ -59,11 +70,13 @@ export const PTDashboardProvider = ({ children, ptId }) => {
     clinicPromotions: dashboardInfo?.clinicPromotions || [],
     ptRequests: dashboardInfo?.ptRequests || [],
     forumSubs: dashboardInfo?.forumSubs || [],
+    notifications: dashboardInfo?.notifications || [],
     // Include original data and functions
     data: dashboardInfo,
     loading,
     error,
     markNotificationRead: markNotificationReadHandler,
+    markAllNotificationsRead: markAllNotificationsReadHandler,
     clearError: () => {}, // Keep for backward compatibility
     fetchDashboardData: fetchDashboardData,
     refreshDashboard: fetchDashboardData,
@@ -90,5 +103,3 @@ export const usePTDashboard = () => {
   }
   return context;
 };
-
-export default PTDashboardContext;

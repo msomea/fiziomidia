@@ -7,7 +7,7 @@ import AIActivityLog from "../models/AIActivityLog.js";
 import AIKnowledgeDocument from "../models/AIKnowledgeDocument.js";
 import Post from "../models/Post.js";
 import ForumSub from "../models/ForumSub.js";
-import { CacheService } from "../utils/redis.js";
+import { CacheService, CacheKeys } from "../utils/redis.js";
 import redisClient from "../utils/redis.js";
 import { notifyContentReview } from "../ai/services/approvalService.js";
 import { handleChat } from "../ai/agents/physiotherapyAgent.js";
@@ -608,6 +608,7 @@ export const reviewGeneratedContent = handle(async (req, res) => {
       $inc: { totalPosts: 1 },
     });
     await CacheService.delPattern(`forum:sub:${content.forumSub}*`);
+    await CacheService.delPattern(`${CacheKeys.FORUM_SUBS()}:*`);
     content.publishedPost = post._id;
     content.status = "published";
   }

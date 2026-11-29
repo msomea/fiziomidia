@@ -47,7 +47,8 @@ function PTDashboardContent() {
     error, 
     fetchDashboardData,
     refreshDashboard,
-    markNotificationRead 
+    markNotificationRead,
+    markAllNotificationsRead 
   } = usePTDashboard();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -172,6 +173,7 @@ function PTDashboardContent() {
           <NotificationSection 
             notifications={notifications}
             markNotificationRead={markNotificationRead}
+            markAllRead={markAllNotificationsRead}
             userId={user._id}
           />
         </div>

@@ -1020,6 +1020,7 @@
   "notifications": "Notifications",
   "no_notifications": "No notifications",
   "view_all_notifications": "View All Notifications",
+  "mark_all_read": "Mark All as Read",
   "system_notifications": "System Notifications",
   "notification_message_placeholder": "Enter your notification message...",
   "priority_level": "Priority Level",

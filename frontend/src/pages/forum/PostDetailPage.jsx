@@ -43,6 +43,7 @@ const PostDetailPage = () => {
   const [editImage, setEditImage] = useState(null);
   const [editImagePreview, setEditImagePreview] = useState(null);
   const [removeImage, setRemoveImage] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const socket = getSocket();
 
@@ -117,6 +118,7 @@ const PostDetailPage = () => {
   };
 
   const handleEditSave = async () => {
+    setSaving(true);
     try {
       const data = {
         title: editTitle,
@@ -141,6 +143,8 @@ const PostDetailPage = () => {
     } catch (err) {
       console.error(err);
       toast.error("Failed to update post");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -282,13 +286,16 @@ const PostDetailPage = () => {
               <div className="flex gap-3">
                 <button
                   onClick={handleEditSave}
-                  className="text-sm px-4 py-1.5 bg-caribbean text-white rounded-lg hover:bg-tufts transition"
+                  disabled={saving}
+                  className="text-sm px-4 py-1.5 bg-caribbean text-white rounded-lg hover:bg-tufts transition disabled:opacity-50 inline-flex items-center gap-2"
                 >
-                  {t("save_changes")}
+                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {saving ? t("saving") : t("save_changes")}
                 </button>
                 <button
                   onClick={handleEditCancel}
-                  className="text-sm px-4 py-1.5 bg-gray-300 rounded-lg hover:bg-gray-400 transition"
+                  disabled={saving}
+                  className="text-sm px-4 py-1.5 bg-gray-300 rounded-lg hover:bg-gray-400 transition disabled:opacity-50"
                 >
                   {t("cancel")}
                 </button>

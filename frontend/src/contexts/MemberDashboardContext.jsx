@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useCallback, useEffect } from 'react';
 import { useMemberDashboard as useMemberDashboardData } from '../hooks/useMemberDashboard';
-import { markNotificationRead } from '../api/notifications';
+import { markNotificationRead, markAllNotificationsRead } from '../api/notifications';
 import toast from 'react-hot-toast';
 
 // Context
@@ -18,11 +18,22 @@ export const MemberDashboardProvider = ({ children }) => {
       // The backend will handle deletion, we need to trigger a refresh
       // to get the updated notifications list
       if (memberId) {
-        dashboardData.refreshDashboard();
+        dashboardData.fetchDashboardData();
       }
     } catch (error) {
       console.error('Mark notification as read error:', error);
       toast.error('Failed to mark notification as read');
+    }
+  }, [dashboardData]);
+
+  // Mark all notifications as read
+  const markAllNotificationsReadHandler = useCallback(async () => {
+    try {
+      await markAllNotificationsRead();
+      dashboardData.fetchDashboardData();
+    } catch (error) {
+      console.error('Mark all notifications as read error:', error);
+      toast.error('Failed to mark all notifications as read');
     }
   }, [dashboardData]);
 
@@ -68,6 +79,7 @@ export const MemberDashboardProvider = ({ children }) => {
     error,
     notifications: notificationsFromBackend, // Directly use backend notifications
     markNotificationRead: markNotificationReadHandler,
+    markAllNotificationsRead: markAllNotificationsReadHandler,
     clearError: () => {}, // Keep for backward compatibility
     fetchMemberDashboardData: fetchDashboardData,
     refreshDashboard: fetchDashboardData,
@@ -93,5 +105,3 @@ export const useMemberDashboard = () => {
   }
   return context;
 };
-
-export default MemberDashboardContext;

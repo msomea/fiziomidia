@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
  *   userId={user._id}
  * />
  */
-export default function NotificationSection({ notifications, markNotificationRead, userId }) {
+export default function NotificationSection({ notifications, markNotificationRead, markAllRead, userId }) {
   const { t } = useTranslation();
 
   // Notification level configurations
@@ -168,10 +168,13 @@ export default function NotificationSection({ notifications, markNotificationRea
         })}
       </div>
       
-      {Array.isArray(notifications) && notifications.length > 5 && (
+      {markAllRead && (
         <div className="mt-3 text-center">
-          <button className="text-sm text-blue-600 hover:text-blue-800 font-medium">
-            {t('view_all_notifications')}
+          <button
+            onClick={markAllRead}
+            className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+          >
+            {t('mark_all_read')}
           </button>
         </div>
       )}

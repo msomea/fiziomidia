@@ -163,7 +163,7 @@ export const createSub = async (req, res) => {
     await sub.save();
 
     // Invalidate cache for forum subs list to reflect new sub
-    await CacheService.del(CacheKeys.FORUM_SUBS());
+    await CacheService.delPattern(`${CacheKeys.FORUM_SUBS()}:*`);
     console.log(
       `🗑️ Forum subs list cache invalidated due to new sub: ${sub._id}`,
     );
@@ -351,8 +351,9 @@ export const createPost = async (req, res) => {
     // 3️⃣ Fetch updated sub to return with post
     const updatedSub = await ForumSub.findById(sub);
 
-    // 4️⃣ Invalidate cache for this subforum
+    // 4️⃣ Invalidate cache for this subforum and the subs list (post count changed)
     await CacheService.delPattern(`forum:sub:${sub}*`);
+    await CacheService.delPattern(`${CacheKeys.FORUM_SUBS()}:*`);
 
     res.status(201).json({ post, sub: updatedSub });
   } catch (err) {
@@ -621,9 +622,9 @@ export const deletePost = async (req, res) => {
     if (sub) {
       await ForumSub.findByIdAndUpdate(sub._id, { $inc: { totalPosts: -1 } });
     }
-
-    // Invalidate cache for this subforum
+    // Invalidate cache for this subforum and the subs list (post count changed)
     await CacheService.delPattern(`forum:sub:${post.sub}*`);
+    await CacheService.delPattern(`${CacheKeys.FORUM_SUBS()}:*`);
 
     res.json({ message: "Post deleted successfully" });
   } catch (err) {
