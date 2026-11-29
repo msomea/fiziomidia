@@ -16,7 +16,6 @@ import GallerySection from "../../components/ptsetting/GallerySection";
 import SaveButton from "../../components/ptsetting/SaveButton";
 import LocationSelector from "../../components/ptsetting/LocationSelector";
 import DefaultLanguageSection from "../../components/ptsetting/DefaultLanguageSection";
-import ClinicManagement from "../../components/ptsetting/ClinicManagement";
 
 const PTProfileSettings = () => {
   const { t } = useTranslation();
@@ -230,7 +229,6 @@ const PTProfileSettings = () => {
           <Education formData={formData} setFormData={setFormData} t={t} />
           <WorkingHours formData={formData} setFormData={setFormData} t={t} />
           <LicenseInfo formData={formData} setFormData={setFormData} setLicenseFile={setLicenseFile} user={user} t={t} />
-          <ClinicManagement formData={formData} setFormData={setFormData} user={user} t={t} />
           <GallerySection formData={formData} setFormData={setFormData} t={t} />
         </div>
 

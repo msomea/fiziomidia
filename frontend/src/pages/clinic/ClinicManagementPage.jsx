@@ -2,15 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTranslation } from "react-i18next";
 import { Building2, Loader2 } from "lucide-react";
-import { getClinicOwnedByPT } from "../../api/clinics";
+import { getClinicOwnedByPT, getMyPTRequests } from "../../api/clinics";
 import { getClinicAppointments } from "../../api/clinicAppointments";
+import { getMyClinicPromotions } from "../../api/promotions";
 import ClinicManagement from "../../components/ptsetting/ClinicManagement";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import ClinicPromotionStatus from "../../components/dashboard/ClinicPromotionStatus";
+import ClinicInvitations from "../../components/dashboard/pt/ClinicInvitations";
 
 export default function ClinicManagementPage() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const [clinics, setClinics] = useState([]);
   const [appointments, setAppointments] = useState([]);
+  const [clinicPromotions, setClinicPromotions] = useState([]);
+  const [ptRequests, setPtRequests] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -19,6 +25,7 @@ export default function ClinicManagementPage() {
     try {
       const clinicList = await getClinicOwnedByPT(user._id);
       const list = clinicList || [];
+      setClinics(list);
 
       const results = await Promise.all(
         list.map((c) =>
@@ -39,7 +46,25 @@ export default function ClinicManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?._id]);
+
+    try {
+      const promotions = await getMyClinicPromotions();
+      setClinicPromotions(promotions || []);
+    } catch {
+      setClinicPromotions([]);
+    }
+
+    if (user.role === "physiotherapist") {
+      try {
+        const requests = await getMyPTRequests();
+        setPtRequests(requests || []);
+      } catch {
+        setPtRequests([]);
+      }
+    } else {
+      setPtRequests([]);
+    }
+  }, [user?._id, user?.role]);
 
   useEffect(() => {
     load();
@@ -62,6 +87,19 @@ export default function ClinicManagementPage() {
 
       {/* Clinic add / edit / delete + PT management */}
       <ClinicManagement user={user} t={t} defaultOpen />
+
+      {/* Clinic promotions for owned clinics */}
+      {clinics.length > 0 && (
+        <ClinicPromotionStatus
+          clinics={clinics}
+          clinicPromotions={clinicPromotions}
+        />
+      )}
+
+      {/* Clinic invitations (PT only) */}
+      {user.role === "physiotherapist" && (
+        <ClinicInvitations invitations={ptRequests} t={t} />
+      )}
 
       {/* Clinic appointments across all owned clinics */}
       <div className="bg-white rounded-xl shadow p-4">

@@ -74,6 +74,12 @@ export const fetchClinicPromotionById = async (id) => {
   return res.data;
 };
 
+// Fetch clinic promotions for clinics owned by the current user
+export const getMyClinicPromotions = async () => {
+  const res = await API.get(`${API_URL}/promotions/clinic/my-promotions`);
+  return res.data;
+};
+
 // Update clinic promotion
 export const updateClinicPromotion = async (id, formData) => {
   const res = await API.put(`${API_URL}/promotions/clinic/${id}`, formData, {

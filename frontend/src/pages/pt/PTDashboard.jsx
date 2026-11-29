@@ -7,9 +7,7 @@ import Statistics from "../../components/dashboard/pt/Statistics";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
 import NotificationSection from "../../components/dashboard/NotificationSection";
 import ForumSubManagement from "../../components/dashboard/pt/ForumSubManagement";
-import ClinicPromotionStatus from "../../components/dashboard/ClinicPromotionStatus";
 import PromotionStatus from "../../components/dashboard/pt/PromotionStatus";
-import ClinicInvitations from "../../components/dashboard/pt/ClinicInvitations";
 
 import {
   Menu,
@@ -34,13 +32,10 @@ function PTDashboardContent() {
   const navigate = useNavigate();
   const { 
     ptProfile, 
-    clinics,
     appointments, 
     promotion, 
     notifications,
     stats,
-    clinicPromotions,
-    ptRequests,
     forumSubs,
     loading, 
     error, 
@@ -143,12 +138,6 @@ function PTDashboardContent() {
           />
           
 
-
-          {/* Clinic Promotions */}
-          <ClinicPromotionStatus clinics={clinics} clinicPromotions={clinicPromotions} />
-
-          {/* Clinic Invitations */}
-          <ClinicInvitations invitations={ptRequests} t={t} />
 
           {/* Forum & PT Promotion */}
           <div className="grid md:grid-cols-2 gap-4">
