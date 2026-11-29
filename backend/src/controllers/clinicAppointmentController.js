@@ -2,6 +2,7 @@ import Appointment from "../models/Appointment.js";
 import Clinic from "../models/Clinic.js";
 import User from "../models/User.js";
 import mongoose from "mongoose";
+import { invalidateAppointmentCaches } from "../utils/redis.js";
 
 // Helper function to create datetime in East Africa Time
 const createEATDateTime = (date, time) => {
@@ -359,7 +360,8 @@ export const getClinicAppointments = async (req, res) => {
 export const updateClinicAppointmentStatus = async (req, res) => {
   try {
     const { appointmentId } = req.params;
-    const { status, assignedPT, scheduledDate, scheduledTime, notes } = req.body;
+    const { status, assignedPT, scheduledDate, scheduledTime, notes } =
+      req.body;
     const userId = req.user._id;
 
     // Validate status
@@ -378,14 +380,19 @@ export const updateClinicAppointmentStatus = async (req, res) => {
     }
 
     // Verify user owns the clinic
-    if (appointment.clinic.ownerUserId.toString() !== userId.toString() && req.user.role !== "admin") {
-      return res.status(403).json({ error: "Forbidden - you don't own this clinic" });
+    if (
+      appointment.clinic.ownerUserId.toString() !== userId.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Forbidden - you don't own this clinic" });
     }
 
     // If accepting, ensure a PT is assigned
     if (status === "accepted" && !assignedPT && !appointment.pt) {
-      return res.status(400).json({ 
-        error: "Must assign a physiotherapist when accepting appointment" 
+      return res.status(400).json({
+        error: "Must assign a physiotherapist when accepting appointment",
       });
     }
 
@@ -398,12 +405,12 @@ export const updateClinicAppointmentStatus = async (req, res) => {
       // Verify the PT works at this clinic
       const clinic = await Clinic.findById(appointment.clinic._id);
       const ptWorksAtClinic = clinic.physiotherapists.some(
-        ptId => ptId.toString() === assignedPT
+        (ptId) => ptId.toString() === assignedPT,
       );
 
       if (!ptWorksAtClinic) {
-        return res.status(400).json({ 
-          error: "Selected physiotherapist does not work at this clinic" 
+        return res.status(400).json({
+          error: "Selected physiotherapist does not work at this clinic",
         });
       }
 
@@ -419,6 +426,9 @@ export const updateClinicAppointmentStatus = async (req, res) => {
     }
 
     await appointment.save();
+
+    // Invalidate dashboard caches so clinic owner/PT/member/admin see the new status
+    await invalidateAppointmentCaches(appointment);
 
     // Create notifications
     try {
@@ -490,9 +500,9 @@ export const updateClinicAppointmentStatus = async (req, res) => {
       .populate("requester", "fullName email")
       .populate("clinic", "name address");
 
-    res.json({ 
+    res.json({
       message: `Appointment ${status} successfully`,
-      appointment: updatedAppointment
+      appointment: updatedAppointment,
     });
   } catch (error) {
     console.error("Error updating clinic appointment status:", error);
@@ -617,6 +627,9 @@ export const deleteClinicAppointment = async (req, res) => {
     }
 
     await appointment.deleteOne();
+
+    // Invalidate dashboard caches due to appointment deletion
+    await invalidateAppointmentCaches(appointment);
 
     res.json({ message: "Appointment deleted successfully" });
   } catch (error) {

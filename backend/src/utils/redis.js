@@ -164,4 +164,23 @@ export class CacheService {
 export const invalidateEducationCache = () =>
   CacheService.delPattern("edu:*");
 
+// Invalidate dashboard caches affected by an appointment change
+// (status update, creation, or deletion). Handles both populated and
+// unpopulated appointment documents.
+export const invalidateAppointmentCaches = async (appt) => {
+  const idOf = (v) => (v && typeof v === "object" ? v._id : v);
+  const ptId = idOf(appt?.pt);
+  const requesterId = idOf(appt?.requester);
+  const clinicOwnerId = idOf(appt?.clinic?.ownerUserId);
+
+  const dels = [CacheService.delPattern("dashboard:admin:*")];
+  if (ptId) dels.push(CacheService.del(CacheKeys.DASHBOARD_PT(ptId)));
+  if (requesterId)
+    dels.push(CacheService.del(CacheKeys.DASHBOARD_MEMBER(requesterId)));
+  if (clinicOwnerId)
+    dels.push(CacheService.del(CacheKeys.DASHBOARD_MEMBER(clinicOwnerId)));
+
+  await Promise.all(dels);
+};
+
 export default redisClient;

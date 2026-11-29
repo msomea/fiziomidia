@@ -1,5 +1,5 @@
 import Appointment from "../models/Appointment.js";
-import { CacheService } from "../utils/redis.js";
+import { invalidateAppointmentCaches } from "../utils/redis.js";
 import Clinic from "../models/Clinic.js";
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -438,6 +438,9 @@ export const updateAppointmentStatus = async (req, res) => {
 
     await appt.save();
 
+    // Invalidate dashboard caches so PT/member/admin see the new status
+    await invalidateAppointmentCaches(appt);
+
     // Create notification for the PT when updating appointments (remind about working hours if needed)
     try {
       const ptUser = await User.findById(appt.pt);
@@ -502,7 +505,6 @@ export const updateAppointmentStatus = async (req, res) => {
 
         patientUser.notifications.push(notification);
         await patientUser.save();
-
       }
     } catch (notificationError) {
       console.error(
@@ -630,11 +632,9 @@ export const deleteAppointment = async (req, res) => {
 
     await appt.deleteOne();
 
-    // Invalidate admin dashboard cache due to appointment deletion
-    await CacheService.delPattern(`dashboard:admin:*`);
-    console.log(
-      `🗑️ Admin dashboard cache invalidated due to appointment deletion`,
-    );
+    // Invalidate dashboard caches due to appointment deletion
+    await invalidateAppointmentCaches(appt);
+    console.log(`🗑️ Dashboard caches invalidated due to appointment deletion`);
 
     res.json({ message: "Appointment deleted successfully" });
   } catch (err) {
