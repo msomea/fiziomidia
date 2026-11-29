@@ -21,9 +21,7 @@ import {
   MemberAppointments,
   MemberSavedPTs,
 } from "../../components/profiles";
-import MemberClinicAppointments from "../../components/dashboard/member/MemberClinicAppointments";
 import NotificationSection from "../../components/dashboard/NotificationSection";
-import ClinicPromotionStatus from "../../components/dashboard/ClinicPromotionStatus";
 
 import avatar from "../../assets/avatar.jpg";
 import toast from "react-hot-toast";
@@ -59,9 +57,6 @@ function MemberDashboardContent() {
     appointments, 
     savedPTs, 
     notifications,
-    clinicAppointments,
-    clinics,
-    clinicPromotions,
     loading, 
     error, 
     fetchMemberDashboardData,
@@ -225,15 +220,6 @@ function MemberDashboardContent() {
             <MemberDetails member={memberData} />
             <MemberAppointments appointments={appointments} userId={memberData._id} />
             <MemberSavedPTs savedPTs={savedPTs} />
-            {clinics && clinics.length > 0 && (
-              <ClinicPromotionStatus clinics={clinics} clinicPromotions={clinicPromotions} />
-            )}
-            {clinics && clinics.length > 0 && (
-              <MemberClinicAppointments 
-                appointments={clinicAppointments}
-                viewMore={`/member/clinic-appointments`}
-              />
-            )}
           </div>
         )}
 
