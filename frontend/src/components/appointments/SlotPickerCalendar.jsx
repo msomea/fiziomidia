@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
@@ -53,6 +53,32 @@ export default function SlotPickerCalendar({
   const busy = availability?.busy || [];
   const now = dayjs();
   const todayKey = now.format("YYYY-MM-DD");
+
+  // On first load, if the visible range has no bookable slot (e.g. the whole
+  // current week is already in the past), jump forward to the next period.
+  const initialCheckDone = useRef(false);
+  useEffect(() => {
+    if (initialCheckDone.current) return;
+    if (availability == null) return; // wait for first availability fetch
+    initialCheckDone.current = true;
+
+    const nowD = dayjs();
+    const hasBookable = days.some((d) => {
+      const range = dayWorkingRange(d, workingHours);
+      if (!range) return false;
+      const fromMin = Math.max(timeToMinutes(range.from), 7 * 60);
+      const toMin = Math.min(timeToMinutes(range.to), 21 * 60);
+      for (let m = fromMin; m + SLOT_MINUTES <= toMin; m += SLOT_MINUTES) {
+        if (!d.startOf("day").add(m, "minute").isBefore(nowD)) return true;
+      }
+      return false;
+    });
+
+    if (!hasBookable) {
+      setCursor((c) => (view === "day" ? c.add(1, "day") : c.add(1, "week")));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availability]);
 
   const slotsForDay = (d) => {
     const range = dayWorkingRange(d, workingHours);
