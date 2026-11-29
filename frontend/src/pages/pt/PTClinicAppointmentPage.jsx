@@ -112,8 +112,15 @@ export default function PTClinicAppointmentPage() {
         <AppointmentCalendar
           appointments={filteredAppointments}
           mode="clinic"
+          modeFor={(appt) =>
+            appt.clinic?.ownerUserId === user?._id ? "clinic" : "pt"
+          }
           onChanged={loadClinicAppointments}
-          detailPathFor={(appt) => `/pt/clinic-appointments/${appt._id}`}
+          detailPathFor={(appt) =>
+            appt.clinic?.ownerUserId === user?._id
+              ? `/pt/clinic-appointments/${appt._id}`
+              : `/pt/appointments/${appt._id}`
+          }
         />
       ) : (
       <>

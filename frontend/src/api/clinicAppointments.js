@@ -58,3 +58,9 @@ export const getClinicAppointmentById = async (appointmentId) => {
   const response = await API.get(`/clinic-appointments/${appointmentId}`);
   return response.data;
 };
+
+// Delete a clinic appointment (clinic owner, assigned PT, or admin)
+export const deleteClinicAppointment = async (appointmentId) => {
+  const response = await API.delete(`/clinic-appointments/${appointmentId}`);
+  return response.data;
+};

@@ -10,6 +10,7 @@ import {
   getClinicAppointmentsForPT,
   getClinicAppointmentById,
   getClinicAvailability,
+  deleteClinicAppointment,
 } from "../controllers/clinicAppointmentController.js";
 
 const router = express.Router();
@@ -40,5 +41,8 @@ router.get("/:appointmentId", authenticate, getClinicAppointmentById);
 
 // Update clinic appointment status (accept/reject/cancel) - clinic owner or admin only
 router.patch("/:appointmentId/status", authenticate, updateClinicAppointmentStatus);
+// Delete a clinic appointment (clinic owner, assigned PT, or admin)
+router.delete("/:appointmentId", authenticate, deleteClinicAppointment);
+
 
 export default router;

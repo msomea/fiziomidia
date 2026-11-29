@@ -10,6 +10,7 @@ import {
 import {
   updateClinicAppointmentStatus,
   getClinicPTsForAssignment,
+  deleteClinicAppointment,
 } from "../../api/clinicAppointments";
 import { appointmentStart, appointmentEnd } from "./calendarUtils";
 
@@ -47,6 +48,9 @@ export default function AppointmentDetailModal({
       setBusy(false);
     }
   };
+
+  const canManage = mode !== "member";
+  const isClinic = mode === "clinic";
 
   // ---- PT / member flow (single-appointment API) ----
   const ptUpdate = (newStatus) =>
@@ -89,8 +93,15 @@ export default function AppointmentDetailModal({
   const memberDelete = () =>
     run(() => deleteAppointment(appointment._id), t("appointment_deleted"));
 
-  const canManage = mode !== "member";
-  const isClinic = mode === "clinic";
+  // PT / clinic owner can delete cancelled or declined appointments
+  const managerDelete = () =>
+    run(
+      () =>
+        isClinic
+          ? deleteClinicAppointment(appointment._id)
+          : deleteAppointment(appointment._id),
+      t("appointment_deleted"),
+    );
 
   return (
     <div
@@ -229,6 +240,16 @@ export default function AppointmentDetailModal({
               disabled={busy}
               onClick={memberDelete}
               className="w-full py-2.5 rounded-lg bg-red-500 hover:bg-red-600 text-white font-medium disabled:opacity-50"
+            >
+              {t("delete")}
+            </button>
+          )}
+
+          {canManage && ["cancelled", "declined"].includes(status) && (
+            <button
+              disabled={busy}
+              onClick={managerDelete}
+              className="w-full py-2.5 rounded-lg bg-gray-500 hover:bg-gray-600 text-white font-medium disabled:opacity-50"
             >
               {t("delete")}
             </button>

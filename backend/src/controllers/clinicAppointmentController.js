@@ -534,14 +534,19 @@ export const getMemberClinicAppointments = async (req, res) => {
   try {
     const userId = req.user._id;
     // First, find all clinics owned by this member
-    const ownedClinics = await Clinic.find({ ownerUserId: userId }).select('_id');
-    const ownedClinicIds = ownedClinics.map(clinic => clinic._id);
-    
-    // Get all clinic appointments where the user is the requester AND the clinic is owned by them
-    const appointments = await Appointment.find({ 
-      clinic: { $in: ownedClinicIds }
+    const ownedClinics = await Clinic.find({ ownerUserId: userId }).select(
+      "_id",
+    );
+    const ownedClinicIds = ownedClinics.map((clinic) => clinic._id);
+
+    // Get appointments for clinics they own OR appointments assigned to them as PT
+    const appointments = await Appointment.find({
+      $or: [
+        { clinic: { $in: ownedClinicIds } },
+        { pt: userId, clinic: { $exists: true, $ne: null } },
+      ],
     })
-      .populate("clinic", "name address contactPhone")
+      .populate("clinic", "name address contactPhone ownerUserId")
       .populate("pt", "fullName email ptProfile.speciality")
       .populate("requester", "fullName")
       .sort({ createdAt: -1 });
@@ -588,6 +593,38 @@ export const getClinicAppointmentsForPT = async (req, res) => {
   }
 };
 
+// Delete a clinic appointment (clinic owner, assigned PT, or admin)
+export const deleteClinicAppointment = async (req, res) => {
+  try {
+    const { appointmentId } = req.params;
+    const userId = req.user._id;
+
+    const appointment = await Appointment.findById(appointmentId).populate(
+      "clinic",
+      "ownerUserId",
+    );
+
+    if (!appointment) {
+      return res.status(404).json({ error: "Appointment not found" });
+    }
+
+    const isClinicOwner =
+      appointment.clinic?.ownerUserId?.toString() === userId.toString();
+    const isAssignedPT = appointment.pt?.toString() === userId.toString();
+
+    if (!isClinicOwner && !isAssignedPT && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+
+    await appointment.deleteOne();
+
+    res.json({ message: "Appointment deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting clinic appointment:", error);
+    res.status(500).json({ error: "Failed to delete appointment" });
+  }
+};
+
 // Get clinic availability for booking calendar (busy ranges + working hours)
 // Only owner-accepted clinic appointments block clinic-wide slots.
 // When `pt` is provided, that PT's active (pending/accepted) appointments
@@ -629,6 +666,7 @@ export const getClinicAvailability = async (req, res) => {
     const busy = clinicAppointments.map(toBusy);
 
     // PT-specific busy: all of that PT's active appointments
+    let workingHours = clinic.workingHours || [];
     if (pt) {
       const ptAppointments = await Appointment.find({
         pt,
@@ -645,10 +683,17 @@ export const getClinicAvailability = async (req, res) => {
           busy.push(range);
         }
       }
+
+      // If the clinic has no working hours configured, fall back to the
+      // selected PT's working hours so slots respect their availability.
+      if (workingHours.length === 0) {
+        const ptUser = await User.findById(pt).select("ptProfile.workingHours");
+        workingHours = ptUser?.ptProfile?.workingHours || [];
+      }
     }
 
     res.json({
-      workingHours: clinic.workingHours || [],
+      workingHours,
       busy,
     });
   } catch (error) {
