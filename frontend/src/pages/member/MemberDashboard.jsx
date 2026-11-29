@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   RefreshCw,
+  Building2,
 } from "lucide-react";
 import { useTranslation } from 'react-i18next'
 
@@ -263,6 +264,11 @@ function MemberDashboardContent() {
               to={`/appointments/member/${memberData._id}`}
               icon={<Calendar size={18} />}
               label={t('appointments')}
+            />
+            <MemberNavLink
+              to="/clinic/manage"
+              icon={<Building2 size={18} />}
+              label={t('clinic_management')}
             />
             <MemberNavLink to="/forum" icon={<MessageSquare size={18} />} label={t('forum')} />
             <MemberNavLink

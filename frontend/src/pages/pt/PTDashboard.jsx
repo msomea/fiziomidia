@@ -22,6 +22,7 @@ import {
   Settings,
   LogOut,
   LoaderIcon,
+  Building2,
 } from "lucide-react";
 
 import { useTranslation } from "react-i18next";
@@ -38,7 +39,6 @@ function PTDashboardContent() {
     promotion, 
     notifications,
     stats,
-    clinicAppointments,
     clinicPromotions,
     ptRequests,
     forumSubs,
@@ -134,33 +134,13 @@ function PTDashboardContent() {
           {/* Statistics Widget */}
           <Statistics stats={stats} />
 
-          {/* Appointments Calendar (PT + owned-clinic merged) */}
-          {(() => {
-            const clinicIds = new Set(
-              (clinicAppointments || []).map((a) => a._id),
-            );
-            const merged = [
-              ...(appointments || []),
-              ...(clinicAppointments || []),
-            ].filter(
-              (a, i, arr) => arr.findIndex((x) => x._id === a._id) === i,
-            );
-            return (
-              <AppointmentCalendar
-                appointments={merged}
-                mode="pt"
-                modeFor={(appt) =>
-                  clinicIds.has(appt._id) ? "clinic" : "pt"
-                }
-                onChanged={() => refreshDashboard(_id)}
-                detailPathFor={(appt) =>
-                  clinicIds.has(appt._id)
-                    ? `/pt/clinic-appointments/${appt._id}`
-                    : `/pt/appointments/${appt._id}`
-                }
-              />
-            );
-          })()}
+          {/* Appointments Calendar (PT appointments only) */}
+          <AppointmentCalendar
+            appointments={appointments || []}
+            mode="pt"
+            onChanged={() => refreshDashboard(_id)}
+            detailPathFor={(appt) => `/pt/appointments/${appt._id}`}
+          />
           
 
 
@@ -205,6 +185,7 @@ function PTDashboardContent() {
           <div className="absolute bottom-16 right-0 bg-white shadow-lg rounded-2xl p-4 w-56 flex flex-col gap-3">
             <PTNavLink to="/" icon={<Home size={18} />} label={t("home")} />
             <PTNavLink to={`/pt/${user._id}/appointments`} icon={<Calendar size={18} />} label={t("appointments")} />
+            <PTNavLink to="/clinic/manage" icon={<Building2 size={18} />} label={t("clinic_management")} />
             <PTNavLink to="/messages/users" icon={<Users size={18} />} label={t("patients")} />
             <PTNavLink to={`/forum`} icon={<MessageSquare size={18} />} label={t("forum")} />
             <PTNavLink to={"/services/promotions/create"} icon={<Megaphone size={18} />} label={t("promotions")} />

@@ -6,12 +6,15 @@ import toast from "react-hot-toast";
 import LocationSelector from "../location/LocationSelector";
 import ClinicMapPicker from "../maps/ClinicMapPicker";
 
-const ClinicManagement = ({ setFormData, user, t }) => {
+const noop = () => {};
+
+const ClinicManagement = ({ setFormData, user, t, defaultOpen = false }) => {
+  const updateFormData = setFormData || noop;
   const [clinics, setClinics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingClinic, setEditingClinic] = useState(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isInitialized, setIsInitialized] = useState(false);
 
   const [serviceInput, setServiceInput] = useState("");
@@ -53,7 +56,7 @@ const ClinicManagement = ({ setFormData, user, t }) => {
       setClinics([]);
       // Only update formData if this is not the initial load
       if (isInitialized) {
-        setFormData(prev => ({
+        updateFormData(prev => ({
           ...prev,
           clinicIds: []
         }));
@@ -67,7 +70,7 @@ const ClinicManagement = ({ setFormData, user, t }) => {
 
       // Only update formData if this is not the initial load
       if (isInitialized) {
-        setFormData(prev => ({
+        updateFormData(prev => ({
           ...prev,
           clinicIds: data.map(c => c._id)
         }));
@@ -81,7 +84,7 @@ const ClinicManagement = ({ setFormData, user, t }) => {
       console.error("Error fetching clinics:", error);
       toast.error(t("failed_to_load_clinics"));
     }
-  }, [user, t, setFormData, isInitialized]);
+  }, [user, t, updateFormData, isInitialized]);
 
   useEffect(() => {
     fetchClinics();
@@ -359,7 +362,7 @@ const ClinicManagement = ({ setFormData, user, t }) => {
         toast.success(t("clinic_deleted_successfully"));
         
         // Update formData.clinicIds
-        setFormData(prev => ({
+        updateFormData(prev => ({
           ...prev,
           clinicIds: backup.filter(c => c._id !== clinicId).map(c => c._id)
         }));

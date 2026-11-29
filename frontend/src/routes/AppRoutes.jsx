@@ -54,6 +54,7 @@ import MemberClinicAppointmentsPage from "../pages/member/MemberClinicAppointmen
 import MemberClinicAppointmentDetailPage from "../pages/member/MemberClinicAppointmentDetailPage";
 import ClinicDetails from "../pages/clinic/ClinicDetails";
 import ClinicAppointmentRequest from "../pages/clinic/ClinicAppointmentRequest";
+import ClinicManagementPage from "../pages/clinic/ClinicManagementPage";
 import ResourceLibrary from "../pages/education/ResourceLibrary";
 import ResourceDetails from "../pages/education/ResourceDetails";
 import UploadResource from "../pages/education/UploadResource";
@@ -106,6 +107,7 @@ export default function AppRoutes() {
       {/* Clinic Routes */}
       <Route path="/clinic/:clinicId" element={<ClinicDetails />} />
       <Route path="/clinic/:clinicId/request-appointment" element={<ClinicAppointmentRequest />} />
+      <Route path="/clinic/manage" element={<ProtectedRoute><ClinicManagementPage /></ProtectedRoute>} />
 
 
       {/* Dashboard Routes */}
