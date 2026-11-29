@@ -18,9 +18,9 @@ import { useTranslation } from 'react-i18next'
 
 import {
   MemberDetails,
-  MemberAppointments,
   MemberSavedPTs,
 } from "../../components/profiles";
+import AppointmentViews from "../../components/appointments/AppointmentViews";
 import NotificationSection from "../../components/dashboard/NotificationSection";
 
 import avatar from "../../assets/avatar.jpg";
@@ -218,7 +218,20 @@ function MemberDashboardContent() {
         {memberData.role !== "guest" && (
           <div className="lg:col-span-2 space-y-6">
             <MemberDetails member={memberData} />
-            <MemberAppointments appointments={appointments} userId={memberData._id} />
+            <AppointmentViews
+              appointments={appointments || []}
+              mode="member"
+              title={t("upcoming_appointments")}
+              action={
+                <button
+                  onClick={() => navigate(`/appointments/member/${memberData._id}`)}
+                  className="btn btn-sm p-1 bg-caribbean text-white hover:bg-tufts"
+                >
+                  {t("view_all")}
+                </button>
+              }
+              onChanged={() => refreshDashboard(memberData._id)}
+            />
             <MemberSavedPTs savedPTs={savedPTs} />
           </div>
         )}

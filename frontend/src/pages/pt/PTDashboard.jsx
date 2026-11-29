@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
 import { PTDashboardProvider, usePTDashboard } from "../../contexts/PTDashboardContext";
 import Statistics from "../../components/dashboard/pt/Statistics";
-import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import AppointmentViews from "../../components/appointments/AppointmentViews";
 import NotificationSection from "../../components/dashboard/NotificationSection";
 import ForumSubManagement from "../../components/dashboard/pt/ForumSubManagement";
 import PromotionStatus from "../../components/dashboard/pt/PromotionStatus";
@@ -129,10 +129,11 @@ function PTDashboardContent() {
           {/* Statistics Widget */}
           <Statistics stats={stats} />
 
-          {/* Appointments Calendar (PT appointments only) */}
-          <AppointmentCalendar
+          {/* Appointments (PT appointments only) */}
+          <AppointmentViews
             appointments={appointments || []}
             mode="pt"
+            title={t("appointments")}
             onChanged={() => refreshDashboard(_id)}
             detailPathFor={(appt) => `/pt/appointments/${appt._id}`}
           />

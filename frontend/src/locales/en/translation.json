@@ -1466,6 +1466,7 @@
   "location_permission_denied": "Location permission denied",
   "calendar": "Calendar",
   "list_view": "List",
+  "table_view": "Table",
   "day": "Day",
   "week": "Week",
   "today": "Today",
