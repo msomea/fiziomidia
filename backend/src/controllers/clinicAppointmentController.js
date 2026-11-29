@@ -589,10 +589,13 @@ export const getClinicAppointmentsForPT = async (req, res) => {
 };
 
 // Get clinic availability for booking calendar (busy ranges + working hours)
+// Only owner-accepted clinic appointments block clinic-wide slots.
+// When `pt` is provided, that PT's active (pending/accepted) appointments
+// across all sources are merged in as busy ranges.
 export const getClinicAvailability = async (req, res) => {
   try {
     const { clinicId } = req.params;
-    const { start, end } = req.query;
+    const { start, end, pt } = req.query;
     if (!start || !end) {
       return res.status(400).json({ error: "start and end are required" });
     }
@@ -608,19 +611,41 @@ export const getClinicAvailability = async (req, res) => {
     endDate.setDate(endDate.getDate() + 1);
     const rangeEnd = new Date(endDate.getTime() + 3 * 60 * 60 * 1000);
 
-    const appointments = await Appointment.find({
-      clinic: clinicId,
-      status: { $in: ["pending", "accepted"] },
-      scheduledAt: { $gte: rangeStart, $lt: rangeEnd },
-    }).select("scheduledAt durationMinutes");
-
-    const busy = appointments.map((a) => ({
+    const toBusy = (a) => ({
       start: a.scheduledAt,
       end: new Date(
         new Date(a.scheduledAt).getTime() +
           (a.durationMinutes || 60) * 60 * 1000,
       ),
-    }));
+    });
+
+    // Clinic-wide busy: only appointments accepted by the clinic owner
+    const clinicAppointments = await Appointment.find({
+      clinic: clinicId,
+      status: "accepted",
+      scheduledAt: { $gte: rangeStart, $lt: rangeEnd },
+    }).select("scheduledAt durationMinutes");
+
+    const busy = clinicAppointments.map(toBusy);
+
+    // PT-specific busy: all of that PT's active appointments
+    if (pt) {
+      const ptAppointments = await Appointment.find({
+        pt,
+        status: { $in: ["pending", "accepted"] },
+        scheduledAt: { $gte: rangeStart, $lt: rangeEnd },
+      }).select("scheduledAt durationMinutes");
+
+      const seen = new Set(busy.map((b) => `${b.start}|${b.end}`));
+      for (const a of ptAppointments) {
+        const range = toBusy(a);
+        const key = `${range.start}|${range.end}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          busy.push(range);
+        }
+      }
+    }
 
     res.json({
       workingHours: clinic.workingHours || [],

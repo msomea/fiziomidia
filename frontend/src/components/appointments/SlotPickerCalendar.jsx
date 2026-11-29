@@ -23,10 +23,11 @@ const SLOT_HEIGHT = (SLOT_MINUTES / 60) * HOUR_HEIGHT;
 export default function SlotPickerCalendar({
   availability, // { workingHours, busy }
   loading = false,
-  onWeekChange, // (weekStart: dayjs) => void — parent refetches
+  onWeekChange, // (weekStart: "YYYY-MM-DD", weekEnd: "YYYY-MM-DD", ptId?) => void
   onSelectSlot, // (date: dayjs, time: "HH:mm") => void
   selectedSlot, // { date: "YYYY-MM-DD", time: "HH:mm" } optional highlight
   durationMinutes = 60,
+  ptId, // optional selected PT — refetches availability when changed
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState(isMobile() ? "day" : "week");
@@ -41,9 +42,9 @@ export default function SlotPickerCalendar({
   useEffect(() => {
     const start = view === "day" ? cursor.startOf("day") : startOfWeek(cursor);
     const end = view === "day" ? start : start.add(6, "day");
-    onWeekChange?.(start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD"));
+    onWeekChange?.(start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD"), ptId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, cursor]);
+  }, [view, cursor, ptId]);
 
   const shift = (dir) =>
     setCursor((c) => (view === "day" ? c.add(dir, "day") : c.add(dir, "week")));

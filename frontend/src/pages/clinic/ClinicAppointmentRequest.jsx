@@ -37,11 +37,6 @@ const ClinicAppointmentRequest = () => {
       const data = await getClinicAvailablePTs(clinicId);
       setClinic(data.clinic);
       setAvailablePTs(data.availablePTs || []);
-      
-      // Auto-select first PT if available
-      if (data.availablePTs && data.availablePTs.length > 0) {
-        setSelectedPT(data.availablePTs[0]._id);
-      }
     } catch (error) {
       console.error(error);
       toast.error(t("failed_load_clinic"));
@@ -54,10 +49,10 @@ const ClinicAppointmentRequest = () => {
     fetchClinicData();
   }, [fetchClinicData]);
 
-  const handleWeekChange = async (start, end) => {
+  const handleWeekChange = async (start, end, ptId) => {
     try {
       setAvailabilityLoading(true);
-      const data = await getClinicAvailability(clinicId, start, end);
+      const data = await getClinicAvailability(clinicId, start, end, ptId || undefined);
       setAvailability(data);
     } catch {
       setAvailability({ workingHours: [], busy: [] });
@@ -182,7 +177,12 @@ const ClinicAppointmentRequest = () => {
                 name="physiotherapist"
                 value=""
                 checked={!selectedPT}
-                onChange={() => setSelectedPT("")}
+                onChange={() => {
+                  setSelectedPT("");
+                  setSelectedSlot(null);
+                  setDate("");
+                  setTime("");
+                }}
                 className="mr-3"
               />
               <div className="flex items-center flex-1">
@@ -205,7 +205,12 @@ const ClinicAppointmentRequest = () => {
                 name="physiotherapist"
                 value=""
                 checked={!selectedPT}
-                onChange={() => setSelectedPT("")}
+                onChange={() => {
+                  setSelectedPT("");
+                  setSelectedSlot(null);
+                  setDate("");
+                  setTime("");
+                }}
                 className="mr-3"
               />
               <div className="flex items-center flex-1">
@@ -230,7 +235,12 @@ const ClinicAppointmentRequest = () => {
                   name="physiotherapist"
                   value={pt._id}
                   checked={selectedPT === pt._id}
-                  onChange={(e) => setSelectedPT(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedPT(e.target.value);
+                    setSelectedSlot(null);
+                    setDate("");
+                    setTime("");
+                  }}
                   className="mr-3"
                 />
                 <div className="flex items-center flex-1">
@@ -262,6 +272,7 @@ const ClinicAppointmentRequest = () => {
             onWeekChange={handleWeekChange}
             onSelectSlot={handleSelectSlot}
             selectedSlot={selectedSlot}
+            ptId={selectedPT || undefined}
           />
           {date && time && (
             <p className="mt-2 text-sm text-caribbean font-medium">

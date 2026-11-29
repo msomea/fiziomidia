@@ -43,10 +43,13 @@ export const getClinicAppointmentsForPT = async (clinicId) => {
 };
 
 // Get clinic availability for booking calendar
-export const getClinicAvailability = async (clinicId, start, end) => {
-  const response = await API.get(`/clinic-appointments/clinic/${clinicId}/availability`, {
-    params: { start, end },
-  });
+export const getClinicAvailability = async (clinicId, start, end, ptId) => {
+  const response = await API.get(
+    `/clinic-appointments/clinic/${clinicId}/availability`,
+    {
+      params: { start, end, ...(ptId ? { pt: ptId } : {}) },
+    },
+  );
   return response.data;
 };
 

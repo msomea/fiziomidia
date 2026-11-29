@@ -24,6 +24,26 @@ const ClinicSchema = new Schema({
   district: String,
   ward: String,
   street: String,
+
+  workingHours: [
+    {
+      dayOfWeek: {
+        type: String,
+        enum: [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday",
+        ],
+      },
+      from: { type: String },
+      to: { type: String },
+      isAvailable: { type: Boolean, default: true },
+    },
+  ],
 });
 
 ClinicSchema.index({ location: "2dsphere" });
