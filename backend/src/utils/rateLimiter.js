@@ -86,7 +86,7 @@ export const limiters = {
   Global API protection
   */
   general: createLimiter({
-    windowMs: 15 * 60 * 1000,
+    windowMs: 10 * 60 * 1000,
     max: 200,
     code: "RATE_LIMIT_GENERAL",
   }),
@@ -102,14 +102,14 @@ export const limiters = {
   }),
 
   register: createLimiter({
-    windowMs: 15 * 60 * 1000,
+    windowMs: 10 * 60 * 1000,
     max: 5,
     code: "RATE_LIMIT_REGISTER",
     message: "Too many registration attempts, please try again later.",
   }),
 
   passwordReset: createLimiter({
-    windowMs: 15 * 60 * 1000,
+    windowMs: 10 * 60 * 1000,
     max: 3,
     code: "RATE_LIMIT_RESET",
     message: "Too many password reset attempts, please try again later.",
@@ -119,7 +119,7 @@ export const limiters = {
   Authenticated user routes
   */
   refreshToken: createLimiter({
-    windowMs: 15 * 60 * 1000,
+    windowMs: 10 * 60 * 1000, 
     max: 50,
     keyGenerator: getUserKey,
     code: "RATE_LIMIT_REFRESH",

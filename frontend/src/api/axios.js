@@ -6,17 +6,17 @@ import i18n from "i18next";
 let isRefreshing = false;
 let failedQueue = [];
 let logoutHandler = null;
-let isRedirectingHome = false;
+let isRedirectingLogin = false;
 
 const redirectHomeOnSessionExpiry = () => {
-  if (isRedirectingHome) return;
-  isRedirectingHome = true;
+  if (isRedirectingLogin) return;
+  isRedirectingLogin = true;
   // Clear auth state so a reload boots as guest
   localStorage.removeItem("accessToken");
   localStorage.removeItem("refreshToken");
   localStorage.removeItem("user");
   localStorage.removeItem("ai_guest_token");
-  window.location.assign("/");
+  window.location.assign("/login");
 };
 
 export const setLogoutHandler = (handler) => {
@@ -183,6 +183,7 @@ API.interceptors.response.use(
           `Bearer ${newAccessToken}`;
         originalRequest.headers["Authorization"] = `Bearer ${newAccessToken}`;
         processQueue(null, newAccessToken);
+        isRefreshing = false;
         return API(originalRequest);
       } catch (err) {
         processQueue(err, null);

@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ForumProvider } from "./contexts/ForumContext";
 import { HomePageProvider } from "./contexts/HomePageContext";
 import { setLogoutHandler } from "./api/axios";
+import { initIdleTimeout } from "./utils/idleTimeout";
 import { useEffect } from "react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -19,6 +20,7 @@ function AppContent() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    initIdleTimeout();
     setLogoutHandler(() => logout(navigate));
   }, [logout, navigate]);
 

@@ -17,6 +17,7 @@ export const CacheKeys = {
   CLINIC_PROMOTIONS: () => `home:clinic-promotions`,
   SPONSORED_PRODUCTS: () => `home:sponsored-products`,
   TEAM_MEMBERS: () => `team:members`,
+  PARTNERS: () => `partners:list`,
   EDU_RESOURCES: (q) => `edu:resources:${q}`,
   EDU_RESOURCE: (id) => `edu:resource:${id}`,
   EDU_RECENT: (limit) => `edu:recent:${limit}`,

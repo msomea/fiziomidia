@@ -156,7 +156,7 @@ export const handleChat = async ({
     "\n\nFormatting rules: plain text only — never use markdown (no **bold**, no # headings, no `code`, no [links](url)). For lists, use simple lines starting with '- '. Keep paragraphs short.";
 
   const termRule =
-    "\n\nMandatory terminology: when responding in Kiswahili, always use 'Fiziotherapia' for physiotherapy, 'Mfiziotherapia' for physiotherapist, and 'Wafiziotherapia' for physiotherapists — never the English words or other spellings.";
+    "\n\nMandatory terminology: when responding in Kiswahili, always use 'Fiziotherapia' for physiotherapy, 'Mfiziotherapia' for physiotherapist, and 'Wafiziotherapia' for physiotherapists, 'uti wa Mgongo' for 'Spinal Cord' — never the English words or other spellings.";
 
   const siteKnowledge = `
 

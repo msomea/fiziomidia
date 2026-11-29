@@ -16,6 +16,7 @@ import AdminMonitoringSection from "../../components/admin/AdminMonitoringSectio
 import SystemNotificationsSection from "../../components/admin/SystemNotificationsSection";
 import EducationSection from "../../components/admin/EducationSection";
 import TeamMembersSection from "../../components/admin/TeamMembersSection";
+import PartnersSection from "../../components/admin/PartnersSection";
 import AiManagementSection from "../../components/admin/AiManagementSection";
 import AiContentSection from "../../components/admin/AiContentSection";
 import AiUsageSection from "../../components/admin/AiUsageSection";
@@ -106,6 +107,7 @@ function AdminDashboardContent() {
         <AiManagementSection />
         <AiActivitySection />
         <AiUsageSection />
+        <PartnersSection />
         <TeamMembersSection />
       </div>
       <div className="flex justify-center items-center mt-4">

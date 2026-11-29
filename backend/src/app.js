@@ -38,6 +38,7 @@ import clinicAppointmentRoutes from "./routes/clinicAppointments.js";
 import homePageRoutes from "./routes/homePage.js";
 import educationRoutes from "./routes/education.js";
 import teamMemberRoutes from "./routes/teamMembers.js";
+import partnerRoutes from "./routes/partners.js";
 import aiRoutes from "./routes/aiRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -142,6 +143,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/clinic-appointments", clinicAppointmentRoutes);
 app.use("/api/education", educationRoutes);
 app.use("/api/home-page", homePageRoutes);
+app.use("/api/partners", partnerRoutes);
 app.use("/api/team-members", teamMemberRoutes);
 app.use("/api/ai", aiRoutes);
 

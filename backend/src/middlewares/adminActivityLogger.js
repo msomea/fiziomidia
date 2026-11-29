@@ -116,6 +116,19 @@ export const getTeamMemberTargetInfo = (req, responseData) => {
   };
 };
 
+export const getPartnerTargetInfo = (req, responseData) => {
+  const isCreate = req.method === "POST";
+  const isDelete = req.method === "DELETE";
+
+  return {
+    targetId: isCreate ? responseData?.partner?._id : req.params.id,
+    targetType: "Partner",
+    description:
+      `Partner ${isCreate ? "created" : isDelete ? "deleted" : "updated"} ${isCreate ? responseData?.partner?._id || "" : req.params.id}`.trim(),
+    details: { partnerData: req.body, partner: responseData?.partner },
+  };
+};
+
 export const getEmailTargetInfo = (req, _responseData) => ({
   targetId: req.params.id,
   targetType: "User",

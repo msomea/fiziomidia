@@ -20,10 +20,20 @@ AIActivityLog, and (via adminMonitorScheduler) emails admins.
 READ-ONLY by design — never mutates platform data.
 */
 
+// Africa/Dar_es_Salaam is UTC+3 year-round (no DST)
+const EAT_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+// Start of the current day in EAT — matches the scheduler's timezone
+// so "today's" counts aren't truncated by server-local midnight.
 const dayStart = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+  const eatNow = new Date(Date.now() + EAT_OFFSET_MS);
+  return new Date(
+    Date.UTC(
+      eatNow.getUTCFullYear(),
+      eatNow.getUTCMonth(),
+      eatNow.getUTCDate(),
+    ) - EAT_OFFSET_MS,
+  );
 };
 
 // Anomaly thresholds — conservative; flags require human review
@@ -53,6 +63,7 @@ export const generateReport = async () => {
     expiringClinicPromos,
     expiringPTPromos,
     pendingAIContent,
+    pendingForumContent,
     flaggedLogs,
   ] = await Promise.all([
     User.countDocuments({ createdAt: { $gte: since } }),
@@ -71,6 +82,10 @@ export const generateReport = async () => {
       endAt: { $gte: new Date(), $lte: weekAhead },
     }),
     AIGeneratedContent.countDocuments({ status: "pending_review" }),
+    AIGeneratedContent.countDocuments({
+      agent: "forumContent",
+      status: "pending_review",
+    }),
     AIActivityLog.countDocuments({
       requiresHumanReview: true,
       reviewedAt: null,
@@ -78,7 +93,7 @@ export const generateReport = async () => {
   ]);
 
   const stats = {
-    period: "last 24 hours",
+    period: "today (Africa/Dar_es_Salaam)",
     newUserRegistrations: newUsers,
     pendingPhysiotherapistApplications: pendingPT,
     newClinics,
@@ -88,6 +103,7 @@ export const generateReport = async () => {
     pendingCopyrightReports: pendingReports,
     promotionsExpiringWithin7Days: expiringClinicPromos + expiringPTPromos,
     aiDraftsAwaitingReview: pendingAIContent,
+    pendingForumContentGenerated: pendingForumContent,
     aiItemsRequiringReview: flaggedLogs,
   };
 
@@ -119,7 +135,8 @@ Rule-based anomaly flags already detected: ${anomalies.length ? anomalies.join("
 Write a concise daily admin report (max 300 words):
 1. Summary of activity
 2. Items needing attention (pending PT applications, copyright reports, AI drafts awaiting review, expiring promotions)
-3. Comment on the flagged anomalies — are they genuinely concerning or within normal range?`;
+3. Comment on the flagged anomalies — are they genuinely concerning or within normal range?
+Use the exact numbers provided; do not invent counts.`;
 
   const result = await runAgent("virtualAdmin", prompt, {
     maxOutputTokens: 900,

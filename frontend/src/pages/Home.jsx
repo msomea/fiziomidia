@@ -5,6 +5,7 @@ import ServiceCards from "../components/home/ServiceCards";
 import CallToAction from "../components/home/CallToAction";
 import FindProfessionals from "../components/home/FindProfessionals";
 import SponsoredContent from "../components/home/SponsoredContent";
+import PartnersSection from "../components/home/PartnersSection";
 import FindClinics from "../components/home/FindClinics";
 
 function HomeContent() {
@@ -39,6 +40,7 @@ function HomeContent() {
       <FindProfessionals promotions={ptPromotions} />
       <FindClinics promotions={clinicPromotions} />
       <SponsoredContent products={sponsoredProducts} />
+      <PartnersSection />
       <CallToAction />
     </>
   );

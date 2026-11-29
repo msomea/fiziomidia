@@ -10,6 +10,7 @@ import * as modReq from "../controllers/admin/adminForumModController.js";
 import * as clinicPromo from "../controllers/admin/adminClinicPromotionController.js";
 import * as educationAdmin from "../controllers/admin/adminEducationController.js";
 import * as teamMemberController from "../controllers/admin/adminTeamMemberController.js";
+import * as partnerController from "../controllers/admin/adminPartnerController.js";
 import {
   adminListReports,
   adminUpdateReport,
@@ -105,6 +106,19 @@ router.put(
   teamMemberController.updateTeamMember,
 );
 router.delete("/team-members/:id", teamMemberController.deleteTeamMember);
+// Admin Partners
+router.get("/partners", partnerController.listPartners);
+router.post(
+  "/partners",
+  upload.single("partnerImage"),
+  partnerController.createPartner,
+);
+router.put(
+  "/partners/:id",
+  upload.single("partnerImage"),
+  partnerController.updatePartner,
+);
+router.delete("/partners/:id", partnerController.deletePartner);
 
 //Admin Clinic Promotion Routes
 router.get("/clinic-promotions", clinicPromo.getAllClinicPromotionsAdmin);
