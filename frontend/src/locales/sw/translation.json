@@ -1465,5 +1465,15 @@
   "coordinates": "Kuratibu",
   "get_directions": "Pata maelekezo",
   "geolocation_not_supported": "Kuratibu kwa eneo halali hakutumiki kwenye kivinjari chako",
-  "location_permission_denied": "Ruhusa ya eneo imekataliwa"
+  "location_permission_denied": "Ruhusa ya eneo imekataliwa",
+  "calendar": "Kalenda",
+  "list_view": "Orodha",
+  "day": "Siku",
+  "week": "Wiki",
+  "today": "Leo",
+  "select_available_slot": "Chagua muda unaopatikana",
+  "selected": "Imechaguliwa",
+  "closed": "Imefungwa",
+  "available": "Inapatikana",
+  "busy": "Imejaa"
 }

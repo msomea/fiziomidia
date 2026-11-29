@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { getMemberClinicAppointments } from "../../api/clinicAppointments";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
-import { Loader2, X } from "lucide-react";
+import { Loader2, X, CalendarDays, List } from "lucide-react";
+import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
 
 export default function MemberClinicAppointmentsPage() {
   const { user } = useAuth();
@@ -14,22 +15,23 @@ export default function MemberClinicAppointmentsPage() {
   const [appointments, setAppointments] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState("calendar");
+
+  const loadClinicAppointments = async () => {
+    try {
+      const data = await getMemberClinicAppointments();
+      setAppointments(data.appointments || []);
+    } catch {
+      toast.error(t("failed_load_appointments"));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!user?._id) return;
-
-    const loadClinicAppointments = async () => {
-      try {
-        const data = await getMemberClinicAppointments();
-        setAppointments(data.appointments || []);
-      } catch {
-        toast.error(t("failed_load_appointments"));
-      } finally {
-        setLoading(false);
-      }
-    };
-
     loadClinicAppointments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, user?._id]);
 
   const filteredAppointments =
@@ -82,6 +84,39 @@ export default function MemberClinicAppointmentsPage() {
         )}
       </div>
 
+      {/* View Toggle */}
+      <div className="flex gap-2 mb-4">
+        <button
+          onClick={() => setView("calendar")}
+          className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm border transition ${
+            view === "calendar"
+              ? "bg-caribbean text-white border-caribbean"
+              : "bg-white text-caribbean border-gray-300"
+          }`}
+        >
+          <CalendarDays size={14} /> {t("calendar")}
+        </button>
+        <button
+          onClick={() => setView("list")}
+          className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm border transition ${
+            view === "list"
+              ? "bg-caribbean text-white border-caribbean"
+              : "bg-white text-caribbean border-gray-300"
+          }`}
+        >
+          <List size={14} /> {t("list_view")}
+        </button>
+      </div>
+
+      {view === "calendar" ? (
+        <AppointmentCalendar
+          appointments={filteredAppointments}
+          mode="clinic"
+          onChanged={loadClinicAppointments}
+          detailPathFor={(appt) => `/member/clinic-appointments/${appt._id}`}
+        />
+      ) : (
+      <>
       {/* MOBILE VIEW (Cards) */}
       <div className="md:hidden space-y-3">
         {filteredAppointments.map((appt) => (
@@ -180,6 +215,8 @@ export default function MemberClinicAppointmentsPage() {
         <div className="text-center py-8 text-gray-500">
           <p>{t("no_appointments_found")}</p>
         </div>
+      )}
+      </>
       )}
     </div>
   );

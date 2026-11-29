@@ -8,6 +8,7 @@ import {
   deleteAppointment,
   getAppointmentById,
   getAppointmentsByMember,
+  getPTAvailability,
 } from "../controllers/appointmentController.js";
 
 const router = express.Router();
@@ -20,6 +21,8 @@ router.get("/member/:id", authenticate, requireRole("member", "admin"), getAppoi
 
 // PTs/admin can view appointments
 router.get("/", authenticate, getAppointments);
+// PT availability for booking calendar (busy ranges + working hours)
+router.get("/availability", authenticate, getPTAvailability);
 
 // Get a single appointment by ID (MUST come last)
 router.get("/:id", authenticate, getAppointmentById);

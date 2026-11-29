@@ -1463,5 +1463,15 @@
   "coordinates": "Coordinates",
   "get_directions": "Get directions",
   "geolocation_not_supported": "Geolocation is not supported by your browser",
-  "location_permission_denied": "Location permission denied"
+  "location_permission_denied": "Location permission denied",
+  "calendar": "Calendar",
+  "list_view": "List",
+  "day": "Day",
+  "week": "Week",
+  "today": "Today",
+  "select_available_slot": "Select an available time slot",
+  "selected": "Selected",
+  "closed": "Closed",
+  "available": "Available",
+  "busy": "Busy"
 }

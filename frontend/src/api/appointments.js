@@ -44,6 +44,14 @@ export const fetchAppointmentById = async (id) => {
   return res.data;
 };
 
+// GET /api/appointments/availability?pt=&start=&end=
+export const getPTAvailability = async (ptId, start, end) => {
+  const res = await API.get(`${API_URL}/appointments/availability`, {
+    params: { pt: ptId, start, end },
+  });
+  return res.data;
+};
+
 // GET /api/appointments/member/:id
 export const getAppointmentsByMember = async (memberId) => {
   try {

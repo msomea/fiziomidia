@@ -1,18 +1,17 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router";
-import { requestClinicAppointment, getClinicAvailablePTs } from "../../api/clinicAppointments";
+import { requestClinicAppointment, getClinicAvailablePTs, getClinicAvailability } from "../../api/clinicAppointments";
 import { useAuth } from "../../contexts/AuthContext";
 import { toast } from "react-hot-toast";
-import { 
-  Loader2, 
-  Calendar, 
-  Clock, 
-  User, 
-  MapPin, 
+import {
+  Loader2,
+  User,
+  MapPin,
   ChevronLeft,
   Phone
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import SlotPickerCalendar from "../../components/appointments/SlotPickerCalendar";
 
 const ClinicAppointmentRequest = () => {
   const { t } = useTranslation();
@@ -28,6 +27,9 @@ const ClinicAppointmentRequest = () => {
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [clinicLoading, setClinicLoading] = useState(true);
+  const [availability, setAvailability] = useState(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(null);
 
   const fetchClinicData = useCallback(async () => {
     try {
@@ -51,6 +53,24 @@ const ClinicAppointmentRequest = () => {
   useEffect(() => {
     fetchClinicData();
   }, [fetchClinicData]);
+
+  const handleWeekChange = async (start, end) => {
+    try {
+      setAvailabilityLoading(true);
+      const data = await getClinicAvailability(clinicId, start, end);
+      setAvailability(data);
+    } catch {
+      setAvailability({ workingHours: [], busy: [] });
+    } finally {
+      setAvailabilityLoading(false);
+    }
+  };
+
+  const handleSelectSlot = (day, hhmm) => {
+    setDate(day.format("YYYY-MM-DD"));
+    setTime(hhmm);
+    setSelectedSlot({ date: day.format("YYYY-MM-DD"), time: hhmm });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -111,7 +131,7 @@ const ClinicAppointmentRequest = () => {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-white text-tufts rounded-lg shadow-md mt-20">
+    <div className="max-w-4xl mx-auto p-6 bg-white text-tufts rounded-lg shadow-md mt-20">
       {/* Header */}
       <div className="mb-6">
         <button
@@ -232,35 +252,22 @@ const ClinicAppointmentRequest = () => {
 
       {/* Appointment Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block mb-1 font-medium text-gray-700">
-              <Calendar size={16} className="inline mr-1" />
-              {t("select_date")}
-            </label>
-            <input
-              type="date"
-              className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              min={new Date().toISOString().split("T")[0]}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block mb-1 font-medium text-gray-700">
-              <Clock size={16} className="inline mr-1" />
-              {t("select_time")}
-            </label>
-            <input
-              type="time"
-              className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              required
-            />
-          </div>
+        <div>
+          <label className="block mb-1 font-medium text-gray-700">
+            {t("select_available_slot")}
+          </label>
+          <SlotPickerCalendar
+            availability={availability}
+            loading={availabilityLoading}
+            onWeekChange={handleWeekChange}
+            onSelectSlot={handleSelectSlot}
+            selectedSlot={selectedSlot}
+          />
+          {date && time && (
+            <p className="mt-2 text-sm text-caribbean font-medium">
+              {t("selected")}: {date} {time}
+            </p>
+          )}
         </div>
 
         <div>

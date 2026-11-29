@@ -568,6 +568,49 @@ export const getAppointmentsByMember = async (req, res) => {
   }
 };
 
+// Get PT availability for booking calendar (busy ranges + working hours)
+export const getPTAvailability = async (req, res) => {
+  try {
+    const { pt, start, end } = req.query;
+    if (!pt || !start || !end) {
+      return res.status(400).json({ error: "pt, start and end are required" });
+    }
+
+    const ptUser = await User.findById(pt).select("ptProfile.workingHours");
+    if (!ptUser || ptUser.role !== "physiotherapist") {
+      return res.status(404).json({ error: "Physiotherapist not found" });
+    }
+
+    // Range in EAT wall time, consistent with createEATDateTime
+    const rangeStart = createEATDateTime(start, "00:00");
+    const endDate = new Date(`${end}T00:00:00`);
+    endDate.setDate(endDate.getDate() + 1);
+    const rangeEnd = new Date(endDate.getTime() + 3 * 60 * 60 * 1000);
+
+    const appointments = await Appointment.find({
+      pt,
+      status: { $in: ["pending", "accepted"] },
+      scheduledAt: { $gte: rangeStart, $lt: rangeEnd },
+    }).select("scheduledAt durationMinutes");
+
+    const busy = appointments.map((a) => ({
+      start: a.scheduledAt,
+      end: new Date(
+        new Date(a.scheduledAt).getTime() +
+          (a.durationMinutes || 60) * 60 * 1000,
+      ),
+    }));
+
+    res.json({
+      workingHours: ptUser.ptProfile?.workingHours || [],
+      busy,
+    });
+  } catch (err) {
+    console.error("PT availability error:", err);
+    res.status(500).json({ error: "Failed to fetch availability" });
+  }
+};
+
 // Delete an appointment
 export const deleteAppointment = async (req, res) => {
   try {

@@ -4,7 +4,8 @@ import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { getAppointmentsByMember, deleteAppointment } from "../../api/appointments";
 import toast from "react-hot-toast";
-import { Loader2, X, Trash2 } from "lucide-react";
+import { Loader2, X, Trash2, CalendarDays, List } from "lucide-react";
+import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
 
 export default function MemberAppointmentsPage() {
   const { t } = useTranslation();
@@ -12,22 +13,24 @@ export default function MemberAppointmentsPage() {
   const [appointments, setAppointments] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState("calendar");
   const { id } = useParams();
   const undoTimeouts = useRef({});
 
-  useEffect(() => {
-    const fetchAppointments = async () => {
-      try {
-        const appointments = await getAppointmentsByMember(id);
-        setAppointments(appointments);
-      } catch {
-        toast.error(t("failed_load_appointments"));
-      } finally {
-        setLoading(false);
-      }
-    };
+  const loadAppointments = async () => {
+    try {
+      const appointments = await getAppointmentsByMember(id);
+      setAppointments(appointments);
+    } catch {
+      toast.error(t("failed_load_appointments"));
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchAppointments();
+  useEffect(() => {
+    loadAppointments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, id]);
 
   const filteredAppointments =
@@ -140,6 +143,38 @@ export default function MemberAppointmentsPage() {
         )}
       </div>
 
+      {/* View Toggle */}
+      <div className="flex gap-2 mb-4">
+        <button
+          onClick={() => setView("calendar")}
+          className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm border transition ${
+            view === "calendar"
+              ? "bg-caribbean text-white border-caribbean"
+              : "bg-white text-caribbean border-gray-300"
+          }`}
+        >
+          <CalendarDays size={14} /> {t("calendar")}
+        </button>
+        <button
+          onClick={() => setView("list")}
+          className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm border transition ${
+            view === "list"
+              ? "bg-caribbean text-white border-caribbean"
+              : "bg-white text-caribbean border-gray-300"
+          }`}
+        >
+          <List size={14} /> {t("list_view")}
+        </button>
+      </div>
+
+      {view === "calendar" ? (
+        <AppointmentCalendar
+          appointments={filteredAppointments}
+          mode="member"
+          onChanged={loadAppointments}
+        />
+      ) : (
+      <>
       {/* 🟢 MOBILE VIEW (Cards) */}
       {filteredAppointments.length > 0 ? (
         <div className="md:hidden space-y-3">
@@ -224,6 +259,8 @@ export default function MemberAppointmentsPage() {
           </tbody>
         </table>
         </div>
+      )}
+      </>
       )}
     </div>
   );

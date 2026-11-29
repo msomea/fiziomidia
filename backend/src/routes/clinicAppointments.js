@@ -9,6 +9,7 @@ import {
   getMemberClinicAppointments,
   getClinicAppointmentsForPT,
   getClinicAppointmentById,
+  getClinicAvailability,
 } from "../controllers/clinicAppointmentController.js";
 
 const router = express.Router();
@@ -25,6 +26,8 @@ router.get("/clinic/:clinicId", authenticate, getClinicAppointments);
 
 // Get clinic appointments for PTs who work at the clinic
 router.get("/clinic/:clinicId/pt-view", authenticate, getClinicAppointmentsForPT);
+// Get clinic availability for booking calendar (busy ranges + working hours)
+router.get("/clinic/:clinicId/availability", authenticate, getClinicAvailability);
 
 // Get member's clinic appointments
 router.get("/member/appointments", authenticate, getMemberClinicAppointments);

@@ -1,13 +1,14 @@
 // src/pages/appointments/BookAppointment.jsx
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
-import { requestAppointment } from "../../api/appointments";
+import { requestAppointment, getPTAvailability } from "../../api/appointments";
 import { fetchPTById } from "../../api/pts";
 import { getClinicsPTWork} from "../../api/clinics";
 import { useAuth } from "../../contexts/AuthContext";
 import { toast } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import SlotPickerCalendar from "../../components/appointments/SlotPickerCalendar";
 
 export default function BookAppointment() {
   const { t } = useTranslation();
@@ -22,6 +23,9 @@ export default function BookAppointment() {
   const [time, setTime] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
+  const [availability, setAvailability] = useState(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -44,6 +48,24 @@ export default function BookAppointment() {
     };
     loadData();
   }, [ptId, t]);
+
+  const handleWeekChange = async (start, end) => {
+    try {
+      setAvailabilityLoading(true);
+      const data = await getPTAvailability(ptId, start, end);
+      setAvailability(data);
+    } catch {
+      setAvailability({ workingHours: [], busy: [] });
+    } finally {
+      setAvailabilityLoading(false);
+    }
+  };
+
+  const handleSelectSlot = (day, hhmm) => {
+    setDate(day.format("YYYY-MM-DD"));
+    setTime(hhmm);
+    setSelectedSlot({ date: day.format("YYYY-MM-DD"), time: hhmm });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -88,7 +110,7 @@ export default function BookAppointment() {
 
   
   return (
-    <div className="max-w-lg mx-auto p-6 bg-white text-tufts rounded-lg shadow-md mt-20">
+    <div className="max-w-4xl mx-auto p-6 bg-white text-tufts rounded-lg shadow-md mt-20">
       <h2 className="text-2xl text-caribbean font-semibold mb-4">
         {t("book_appointment_with", { name: pt.fullName })}
       </h2>
@@ -120,29 +142,20 @@ export default function BookAppointment() {
 
         <div>
           <label className="block mb-1 font-medium">
-            {t("select_date")}
+            {t("select_available_slot")}
           </label>
-          <input
-            type="date"
-            className="w-full border p-2 rounded"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            min={new Date().toISOString().split("T")[0]}
-            required
+          <SlotPickerCalendar
+            availability={availability}
+            loading={availabilityLoading}
+            onWeekChange={handleWeekChange}
+            onSelectSlot={handleSelectSlot}
+            selectedSlot={selectedSlot}
           />
-        </div>
-
-        <div>
-          <label className="block mb-1 font-medium">
-            {t("select_time")}
-          </label>
-          <input
-            type="time"
-            className="w-full border p-2 rounded"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            required
-          />
+          {date && time && (
+            <p className="mt-2 text-sm text-caribbean font-medium">
+              {t("selected")}: {date} {time}
+            </p>
+          )}
         </div>
 
         <div>

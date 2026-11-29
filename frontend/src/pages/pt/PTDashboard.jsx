@@ -4,8 +4,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
 import { PTDashboardProvider, usePTDashboard } from "../../contexts/PTDashboardContext";
 import Statistics from "../../components/dashboard/pt/Statistics";
-import UpcomingAppointments from "../../components/dashboard/pt/UpcomingAppointments";
-import ClinicAppointmentManagement from "../../components/dashboard/pt/ClinicAppointmentManagement";
+import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
 import NotificationSection from "../../components/dashboard/NotificationSection";
 import ForumSubManagement from "../../components/dashboard/pt/ForumSubManagement";
 import ClinicPromotionStatus from "../../components/dashboard/ClinicPromotionStatus";
@@ -135,19 +134,33 @@ function PTDashboardContent() {
           {/* Statistics Widget */}
           <Statistics stats={stats} />
 
-          {/* Upcoming PT Appointments */}
-          <UpcomingAppointments
-            appointments={appointments}
-            viewMore={`/pt/${user._id}/appointments`}
-          />
-
-          {/* Upcoming Clinic Appointments */}
-          {clinics && clinics.length > 0 && clinics.some(clinic => clinic.ownerUserId?._id?.toString() === user._id?.toString()) && (
-            <ClinicAppointmentManagement
-              appointments={clinicAppointments}
-              clinicId={clinics.find(clinic => clinic.ownerUserId?._id?.toString() === user._id?.toString())?._id} // Use first owned clinic
-            />
-          )}
+          {/* Appointments Calendar (PT + owned-clinic merged) */}
+          {(() => {
+            const clinicIds = new Set(
+              (clinicAppointments || []).map((a) => a._id),
+            );
+            const merged = [
+              ...(appointments || []),
+              ...(clinicAppointments || []),
+            ].filter(
+              (a, i, arr) => arr.findIndex((x) => x._id === a._id) === i,
+            );
+            return (
+              <AppointmentCalendar
+                appointments={merged}
+                mode="pt"
+                modeFor={(appt) =>
+                  clinicIds.has(appt._id) ? "clinic" : "pt"
+                }
+                onChanged={() => refreshDashboard(_id)}
+                detailPathFor={(appt) =>
+                  clinicIds.has(appt._id)
+                    ? `/pt/clinic-appointments/${appt._id}`
+                    : `/pt/appointments/${appt._id}`
+                }
+              />
+            );
+          })()}
           
 
 

@@ -588,6 +588,50 @@ export const getClinicAppointmentsForPT = async (req, res) => {
   }
 };
 
+// Get clinic availability for booking calendar (busy ranges + working hours)
+export const getClinicAvailability = async (req, res) => {
+  try {
+    const { clinicId } = req.params;
+    const { start, end } = req.query;
+    if (!start || !end) {
+      return res.status(400).json({ error: "start and end are required" });
+    }
+
+    const clinic = await Clinic.findById(clinicId).select("workingHours");
+    if (!clinic) {
+      return res.status(404).json({ error: "Clinic not found" });
+    }
+
+    // Range in EAT wall time, consistent with createEATDateTime
+    const rangeStart = createEATDateTime(start, "00:00");
+    const endDate = new Date(`${end}T00:00:00`);
+    endDate.setDate(endDate.getDate() + 1);
+    const rangeEnd = new Date(endDate.getTime() + 3 * 60 * 60 * 1000);
+
+    const appointments = await Appointment.find({
+      clinic: clinicId,
+      status: { $in: ["pending", "accepted"] },
+      scheduledAt: { $gte: rangeStart, $lt: rangeEnd },
+    }).select("scheduledAt durationMinutes");
+
+    const busy = appointments.map((a) => ({
+      start: a.scheduledAt,
+      end: new Date(
+        new Date(a.scheduledAt).getTime() +
+          (a.durationMinutes || 60) * 60 * 1000,
+      ),
+    }));
+
+    res.json({
+      workingHours: clinic.workingHours || [],
+      busy,
+    });
+  } catch (error) {
+    console.error("Clinic availability error:", error);
+    res.status(500).json({ error: "Failed to fetch clinic availability" });
+  }
+};
+
 // Get a single clinic appointment by ID
 export const getClinicAppointmentById = async (req, res) => {
   try {
