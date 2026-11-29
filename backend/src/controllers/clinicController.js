@@ -239,6 +239,7 @@ export const updateClinic = async (req, res) => {
       address,
       contactPhone,
       coordinates,
+      location,
       services,
       physiotherapists,
       region,
@@ -281,18 +282,38 @@ export const updateClinic = async (req, res) => {
       updateData.physiotherapists = parsedPhysiotherapists;
     }
 
-    // Update location
-    const parsedCoordinates =
-      typeof coordinates === "string" ? JSON.parse(coordinates) : coordinates;
+    // Update location — accept `location` (GeoJSON, sent by frontend forms)
+    // or legacy `coordinates` array
+    let parsedLocation = null;
+    try {
+      parsedLocation =
+        typeof location === "string" ? JSON.parse(location) : location;
+    } catch {
+      parsedLocation = null;
+    }
     if (
-      parsedCoordinates &&
-      Array.isArray(parsedCoordinates) &&
-      parsedCoordinates.length === 2
+      parsedLocation &&
+      parsedLocation.type === "Point" &&
+      Array.isArray(parsedLocation.coordinates) &&
+      parsedLocation.coordinates.length === 2
     ) {
       updateData.location = {
         type: "Point",
-        coordinates: parsedCoordinates,
+        coordinates: parsedLocation.coordinates,
       };
+    } else {
+      const parsedCoordinates =
+        typeof coordinates === "string" ? JSON.parse(coordinates) : coordinates;
+      if (
+        parsedCoordinates &&
+        Array.isArray(parsedCoordinates) &&
+        parsedCoordinates.length === 2
+      ) {
+        updateData.location = {
+          type: "Point",
+          coordinates: parsedCoordinates,
+        };
+      }
     }
 
     // Update location fields

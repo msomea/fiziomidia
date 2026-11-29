@@ -1456,5 +1456,14 @@
   "ai_approve_success": "Imeidhinishwa na kuchapishwa",
   "ai_reject_success": "Imekataliwa",
   "ai_regenerate_success": "Rasimu mpya imezalishwa",
-  "ai_reject_notes_prompt": "Maelezo ya kukataa (hiari):"
+  "ai_reject_notes_prompt": "Maelezo ya kukataa (hiari):",
+  "set_location_on_map": "Weka eneo kwenye ramani",
+  "click_map_to_set_location": "Bofya kwenye ramani kuweka eneo la kliniki",
+  "use_my_location": "Tumia eneo langu",
+  "locating": "Inatafuta...",
+  "clear_pin": "Futa pini",
+  "coordinates": "Kuratibu",
+  "get_directions": "Pata maelekezo",
+  "geolocation_not_supported": "Kuratibu kwa eneo halali hakutumiki kwenye kivinjari chako",
+  "location_permission_denied": "Ruhusa ya eneo imekataliwa"
 }

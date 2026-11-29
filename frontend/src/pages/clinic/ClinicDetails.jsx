@@ -23,6 +23,7 @@ import {
 } from "../../api/reviews";
 import { getClinicById } from "../../api/clinics";
 import StarRating from "../../components/StarRating";
+import ClinicMap from "../../components/maps/ClinicMap";
 import dayjs from "dayjs";
 
 const ClinicDetails = () => {
@@ -282,6 +283,17 @@ const ClinicDetails = () => {
                 </div>
               </div>
 
+              {/* Map */}
+              {clinic.location?.coordinates && (
+                <div className="mt-6">
+                  <ClinicMap
+                    coordinates={clinic.location.coordinates}
+                    name={clinic.name}
+                    address={clinic.address}
+                  />
+                </div>
+              )}
+
               {/* Services */}
               {clinic.services && clinic.services.length > 0 && (
                 <div className="mt-6">
@@ -539,6 +551,18 @@ const ClinicDetails = () => {
                         {t('call_clinic')}
                       </button>
                     )}
+                    {clinic.location?.coordinates &&
+                      !(clinic.location.coordinates[0] === 0 && clinic.location.coordinates[1] === 0) && (
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${clinic.location.coordinates[1]},${clinic.location.coordinates[0]}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 flex items-center justify-center"
+                      >
+                        <MapPin className="w-4 h-4 mr-2" />
+                        {t('get_directions')}
+                      </a>
+                    )}
                   </>
                 ) : (
                   <>
@@ -557,6 +581,18 @@ const ClinicDetails = () => {
                         <Phone className="w-4 h-4 mr-2" />
                         {t('login_to_call')}
                       </button>
+                    )}
+                    {clinic.location?.coordinates &&
+                      !(clinic.location.coordinates[0] === 0 && clinic.location.coordinates[1] === 0) && (
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${clinic.location.coordinates[1]},${clinic.location.coordinates[0]}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 flex items-center justify-center"
+                      >
+                        <MapPin className="w-4 h-4 mr-2" />
+                        {t('get_directions')}
+                      </a>
                     )}
                   </>
                 )}

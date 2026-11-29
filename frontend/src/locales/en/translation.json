@@ -1454,5 +1454,14 @@
   "ai_approve_success": "Approved and published",
   "ai_reject_success": "Rejected",
   "ai_regenerate_success": "New draft generated",
-  "ai_reject_notes_prompt": "Rejection notes (optional):"
+  "ai_reject_notes_prompt": "Rejection notes (optional):",
+  "set_location_on_map": "Set location on map",
+  "click_map_to_set_location": "Click on the map to set the clinic location",
+  "use_my_location": "Use my location",
+  "locating": "Locating...",
+  "clear_pin": "Clear pin",
+  "coordinates": "Coordinates",
+  "get_directions": "Get directions",
+  "geolocation_not_supported": "Geolocation is not supported by your browser",
+  "location_permission_denied": "Location permission denied"
 }

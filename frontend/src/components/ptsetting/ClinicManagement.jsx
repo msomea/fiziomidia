@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { createClinic, updateClinic, deleteClinic, getClinicOwnedByPT, searchPhysiotherapists, sendPTRequest, getPTRequests } from "../../api/clinics";
 import toast from "react-hot-toast";
 import LocationSelector from "../location/LocationSelector";
+import ClinicMapPicker from "../maps/ClinicMapPicker";
 
 const ClinicManagement = ({ setFormData, user, t }) => {
   const [clinics, setClinics] = useState([]);
@@ -605,40 +606,22 @@ const ClinicManagement = ({ setFormData, user, t }) => {
                   />
                 </div>
 
-                {/* GPS Coordinates */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-tufts mb-2">
-                      {t("latitude")}
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      value={clinicForm.coordinates[1]}
-                      onChange={(e)=>setClinicForm(p=>({
-                        ...p,
-                        coordinates: [p.coordinates[0], Number(e.target.value)]
-                      }))}
-                      placeholder={t("enter_latitude")}
-                      className="input input-bordered w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-tufts mb-2">
-                      {t("longitude")}
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      value={clinicForm.coordinates[0]}
-                      onChange={(e)=>setClinicForm(p=>({
-                        ...p,
-                        coordinates: [Number(e.target.value), p.coordinates[1]]
-                      }))}
-                      placeholder={t("enter_longitude")}
-                      className="input input-bordered w-full"
-                    />
-                  </div>
+                {/* Map Location Picker */}
+                <div>
+                  <label className="block text-sm font-medium text-tufts mb-2">
+                    {t("set_location_on_map")}
+                  </label>
+                  <ClinicMapPicker
+                    value={clinicForm.coordinates}
+                    onChange={(coords) =>
+                      setClinicForm((p) => ({ ...p, coordinates: coords }))
+                    }
+                    onAddressResolved={(addr) =>
+                      setClinicForm((p) =>
+                        p.address ? p : { ...p, address: addr }
+                      )
+                    }
+                  />
                 </div>
 
               </div>

@@ -19,6 +19,11 @@ const ClinicSchema = new Schema({
     average: Number,
     count: Number,
   },
+
+  region: String,
+  district: String,
+  ward: String,
+  street: String,
 });
 
 ClinicSchema.index({ location: "2dsphere" });
