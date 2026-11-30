@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import {
   HOURS,
   HOUR_HEIGHT,
-  SLOT_MINUTES,
   startOfWeek,
   weekDays,
   dayWorkingRange,
@@ -18,7 +17,6 @@ const isMobile = () =>
   typeof window !== "undefined" && window.innerWidth < 768;
 
 const GRID_HEIGHT = HOURS.length * HOUR_HEIGHT;
-const SLOT_HEIGHT = (SLOT_MINUTES / 60) * HOUR_HEIGHT;
 
 export default function SlotPickerCalendar({
   availability, // { workingHours, busy }
@@ -35,6 +33,11 @@ export default function SlotPickerCalendar({
   const { t } = useTranslation();
   const [view, setView] = useState(isMobile() ? "day" : "week");
   const [cursor, setCursor] = useState(() => dayjs());
+
+  // Slots are offered at the appointment duration interval so each slot is a
+  // full, non-overlapping block (e.g. 60-min appointments -> hourly slots).
+  const slotMinutes = durationMinutes || 60;
+  const slotHeight = (slotMinutes / 60) * HOUR_HEIGHT;
 
   const days = useMemo(() => {
     if (view === "day") return [cursor.startOf("day")];
@@ -71,7 +74,7 @@ export default function SlotPickerCalendar({
       if (!range) return false;
       const fromMin = Math.max(timeToMinutes(range.from), 7 * 60);
       const toMin = Math.min(timeToMinutes(range.to), 21 * 60);
-      for (let m = fromMin; m + SLOT_MINUTES <= toMin; m += SLOT_MINUTES) {
+      for (let m = fromMin; m + slotMinutes <= toMin; m += slotMinutes) {
         if (!d.startOf("day").add(m, "minute").isBefore(nowD)) return true;
       }
       return false;
@@ -90,7 +93,7 @@ export default function SlotPickerCalendar({
     const fromMin = Math.max(timeToMinutes(range.from), 7 * 60);
     const toMin = Math.min(timeToMinutes(range.to), 21 * 60);
     const slots = [];
-    for (let m = fromMin; m + SLOT_MINUTES <= toMin; m += SLOT_MINUTES) {
+    for (let m = fromMin; m + slotMinutes <= toMin; m += slotMinutes) {
       const slotStart = d.startOf("day").add(m, "minute");
       const isPast = slotStart.isBefore(now);
       const isBusy = overlapsBusy(slotStart, durationMinutes, busy);
@@ -255,7 +258,7 @@ export default function SlotPickerCalendar({
                               }`}
                               style={{
                                 top: ((s.minutes - 7 * 60) / 60) * HOUR_HEIGHT,
-                                height: SLOT_HEIGHT,
+                                height: slotHeight,
                               }}
                             >
                               {s.time}
