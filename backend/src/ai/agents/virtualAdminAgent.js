@@ -25,7 +25,7 @@ const EAT_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 // Start of the current day in EAT — matches the scheduler's timezone
 // so "today's" counts aren't truncated by server-local midnight.
-const dayStart = () => {
+export const dayStart = () => {
   const eatNow = new Date(Date.now() + EAT_OFFSET_MS);
   return new Date(
     Date.UTC(

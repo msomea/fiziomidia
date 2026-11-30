@@ -12,7 +12,7 @@ import redisClient from "../utils/redis.js";
 import { notifyContentReview } from "../ai/services/approvalService.js";
 import { handleChat } from "../ai/agents/physiotherapyAgent.js";
 import { generateDraft } from "../ai/agents/forumContentAgent.js";
-import { generateReport } from "../ai/agents/virtualAdminAgent.js";
+import { generateReport, dayStart } from "../ai/agents/virtualAdminAgent.js";
 import { getAllUsage, getUsage, getDailyCap } from "../ai/core/usageTracker.js";
 import { ingestDocument } from "../ai/knowledge/ingestKnowledge.js";
 import { extractTextFromBuffer } from "../ai/knowledge/extractText.js";
@@ -866,11 +866,14 @@ export const listActivity = handle(async (req, res) => {
   });
 });
 
-// Latest stored daily report (Phase 3) — read-only
+// Latest stored daily report (Phase 3) — read-only.
+// Only serves a report generated today (EAT); older reports return null
+// so admins never see stale data presented as today's report.
 export const getDailyReport = handle(async (req, res) => {
   const log = await AIActivityLog.findOne({
     agent: "virtualAdmin",
     action: "REPORT_GENERATED",
+    createdAt: { $gte: dayStart() },
   })
     .sort({ createdAt: -1 })
     .lean();
