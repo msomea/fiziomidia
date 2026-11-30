@@ -1,28 +1,44 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ChevronDown, ChevronUp, Building, MapPin, Phone, CheckCircle, XCircle, Clock, ExternalLink, User } from "lucide-react";
 import { Link } from "react-router";
 import { respondToPTRequest } from "../../../api/clinics";
 import toast from "react-hot-toast";
 
-const ClinicInvitations = ({ invitations = [], t }) => {
+const ClinicInvitations = ({ invitations = [], t, onChanged }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [items, setItems] = useState(invitations);
+
+  // Keep local state in sync when parent refetches invitations
+  useEffect(() => {
+    setItems(invitations);
+  }, [invitations]);
 
   const handleResponse = async (requestId, action) => {
     try {
       await respondToPTRequest(requestId, action);
       toast.success(t(`invitation_${action}`));
-      
-      // Note: Since we're using props from centralized state, 
-      // the UI will update when the dashboard data is refreshed
+
+      // Move the invitation to its new status immediately so the UI
+      // reflects the change without requiring a manual refresh.
+      setItems((prev) =>
+        prev.map((inv) =>
+          inv._id === requestId
+            ? { ...inv, status: action, respondedAt: new Date().toISOString() }
+            : inv,
+        ),
+      );
+
+      // Let the parent refresh its data (clinics, appointments, etc.)
+      onChanged?.();
     } catch (error) {
       console.error(`Error ${action} invitation:`, error);
-      toast.error(t(`failed_to_${action}_invitation`));
+      toast.error(t(action === "accepted" ? "failed_to_accept_invitation" : "failed_to_reject_invitation"));
     }
   };
 
   // Filter invitations by status
-  const pendingInvitations = invitations.filter(inv => inv.status === 'pending');
-  const acceptedInvitations = invitations.filter(inv => inv.status === 'accepted');
+  const pendingInvitations = items.filter(inv => inv.status === 'pending');
+  const acceptedInvitations = items.filter(inv => inv.status === 'accepted');
 
   // Render
   return (
@@ -180,7 +196,7 @@ const ClinicInvitations = ({ invitations = [], t }) => {
               )}
 
               {/* No invitations */}
-              {invitations.length === 0 && (
+              {items.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   <Building className="w-12 h-12 mx-auto mb-3 text-gray-300" />
                   <p>{t("no_clinic_invitations")}</p>

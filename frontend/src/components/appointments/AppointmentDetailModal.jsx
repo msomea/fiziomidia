@@ -275,7 +275,7 @@ export default function AppointmentDetailModal({
               {status === "accepted" ? t("reassign_pt") : t("accept_appointment")}
             </h4>
             <div>
-              <label className="block text-sm font-medium mb-1">
+              <label className="block text-tufts text-sm font-medium mb-1">
                 {t("assign_physiotherapist")} {t("optional")}
               </label>
               <select
@@ -293,7 +293,7 @@ export default function AppointmentDetailModal({
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">
+              <label className="block text-tufts text-sm font-medium mb-1">
                 {t("admin_notes")} {t("optional")}
               </label>
               <textarea

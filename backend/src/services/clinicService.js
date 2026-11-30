@@ -101,14 +101,14 @@ export const getClinicInvitationsForPT = async (ptId) => {
 /**
  * Get PT requests (actual invitations from clinics to join as physiotherapist)
  */
-export const getPTRequestsForPT = async (ptId) => {
+export const getPTRequestsForPT = async (ptId, statuses = ["pending"]) => {
   try {
-    const requests = await PTRequest.find({ 
+    const requests = await PTRequest.find({
       physiotherapistId: ptId,
-      status: "pending" 
+      status: { $in: statuses },
     })
-      .populate('clinicId', 'name address imageUrl ownerUserId')
-      .populate('requestedBy', 'fullName email phone')
+      .populate("clinicId", "name address imageUrl ownerUserId")
+      .populate("requestedBy", "fullName email phone")
       .sort({ requestedAt: -1 });
 
     return requests;

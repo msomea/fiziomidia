@@ -98,7 +98,7 @@ export default function ClinicManagementPage() {
 
       {/* Clinic invitations (PT only) */}
       {user.role === "physiotherapist" && (
-        <ClinicInvitations invitations={ptRequests} t={t} />
+        <ClinicInvitations invitations={ptRequests} t={t} onChanged={load} />
       )}
 
       {/* Clinic appointments across all owned clinics */}

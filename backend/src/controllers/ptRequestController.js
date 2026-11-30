@@ -206,8 +206,13 @@ export const respondToPTRequest = async (req, res) => {
 
 export const getMyPTRequests = async (req, res) => {
   try {
-    // Use shared service to get PT requests
-    const requests = await getPTRequestsForPT(req.user._id);
+    // Use shared service to get PT requests (pending + accepted so the
+    // clinic management page can show both pending invitations and the
+    // clinics the PT has already joined).
+    const requests = await getPTRequestsForPT(req.user._id, [
+      "pending",
+      "accepted",
+    ]);
     res.json(requests);
   } catch (error) {
     console.error("Error fetching PT requests:", error);

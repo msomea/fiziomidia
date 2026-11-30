@@ -96,7 +96,7 @@ export const limiters = {
   */
   login: createLimiter({
     windowMs: 10 * 60 * 1000,
-    max: 5,
+    max: 50,
     code: "RATE_LIMIT_LOGIN",
     message: "Too many login attempts, please try again later.",
   }),
