@@ -134,14 +134,14 @@ export default function AppointmentViews({
           {t("no_appointments_found")}
         </p>
       ) : view === "table" ? (
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[500px]">
           <table className="table w-full min-w-[640px]">
             <thead>
               <tr className="bg-alice text-caribbean">
                 {columns.map((c) => (
-                  <th key={c.key}>{t(c.labelKey)}</th>
+                  <th key={c.key} className="sticky top-0 z-10 bg-alice">{t(c.labelKey)}</th>
                 ))}
-                <th>{t("actions")}</th>
+                <th className="sticky top-0 z-10 bg-alice">{t("actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -168,7 +168,7 @@ export default function AppointmentViews({
           </table>
         </div>
       ) : (
-        <div className="p-3 space-y-3">
+        <div className="p-3 space-y-3 max-h-[500px] overflow-y-auto">
           {sorted.map((appt) => (
             <button
               key={appt._id}
