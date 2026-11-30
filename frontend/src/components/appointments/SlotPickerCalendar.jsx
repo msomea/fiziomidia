@@ -12,6 +12,7 @@ import {
   minutesToTime,
   overlapsBusy,
 } from "./calendarUtils";
+import CurrentTimeLine from "./CurrentTimeLine";
 
 const isMobile = () =>
   typeof window !== "undefined" && window.innerWidth < 768;
@@ -228,6 +229,7 @@ export default function SlotPickerCalendar({
                       className="relative border-l border-gray-100"
                       style={{ height: GRID_HEIGHT }}
                     >
+                      <CurrentTimeLine dayKey={key} />
                       {closed ? (
                         <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-300">
                           {t("closed")}

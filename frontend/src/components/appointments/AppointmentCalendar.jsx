@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, CalendarDays, List } from "lucide-react";
 import AppointmentDetailModal from "./AppointmentDetailModal";
+import CurrentTimeLine from "./CurrentTimeLine";
 import {
   HOURS,
   HOUR_HEIGHT,
@@ -173,6 +174,7 @@ export default function AppointmentCalendar({
                       "repeating-linear-gradient(to bottom, transparent 0, transparent 47px, #f3f4f6 47px, #f3f4f6 48px)",
                   }}
                 >
+                  <CurrentTimeLine dayKey={key} />
                   {dayAppts.map((appt) => {
                     const start = appointmentStart(appt);
                     if (!start) return null;
