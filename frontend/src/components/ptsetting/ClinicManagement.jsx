@@ -213,7 +213,7 @@ const ClinicManagement = ({ setFormData, user, t, defaultOpen = false }) => {
     }
   };
 
-  const handleLocationSelect = (locationData) => {
+  const handleLocationSelect = useCallback((locationData) => {
     setLocation(locationData);
     
     // Update the address field to include the selected location
@@ -232,7 +232,7 @@ const ClinicManagement = ({ setFormData, user, t, defaultOpen = false }) => {
       ward: locationData.ward,
       street: locationData.street,
     }));
-  };
+  }, []);
 
   /* ---------------------- FORM SUBMIT ---------------------- */
 
