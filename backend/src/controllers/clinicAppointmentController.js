@@ -51,13 +51,17 @@ const checkClinicAvailability = async (clinicId, date, time) => {
   return { hasWorkingHours: true, isValid: true, clinic };
 };
 
-// Check for conflicting appointments at clinic level
+// Check for conflicting appointments at clinic level.
+// Mirrors getClinicAvailability: only owner-accepted clinic appointments
+// block clinic-wide slots. When `ptId` is provided, that PT's active
+// (pending/accepted) appointments across all sources are also checked.
 const checkClinicAppointmentConflict = async (
   clinicId,
   scheduledAt,
   durationMinutes = 60,
   excludeId = null,
   hasWorkingHours = true,
+  ptId = null,
 ) => {
   try {
     if (!hasWorkingHours) {
@@ -73,37 +77,71 @@ const checkClinicAppointmentConflict = async (
     const bufferedStart = new Date(appointmentStart.getTime() - 10 * 60 * 1000);
     const bufferedEnd = new Date(appointmentEnd.getTime() + 10 * 60 * 1000);
 
-    // Build query to find potentially overlapping appointments at the same clinic
-    const conflictQuery = {
-      clinic: new mongoose.Types.ObjectId(clinicId),
-      status: { $in: ["pending", "accepted"] }, // Only check active appointments
-      scheduledAt: {
-        $gte: new Date(bufferedStart.toISOString()),
-        $lt: new Date(bufferedEnd.toISOString()),
-      },
-    };
-
-    // Exclude current appointment if updating
-    if (excludeId) {
-      conflictQuery._id = { $ne: new mongoose.Types.ObjectId(excludeId) };
-    }
-
-    const conflictingAppointments = await Appointment.find(conflictQuery);
-
-    for (const conflict of conflictingAppointments) {
+    const overlaps = (conflict) => {
       const conflictStart = new Date(conflict.scheduledAt);
       const conflictEnd = new Date(
         conflictStart.getTime() + conflict.durationMinutes * 60 * 1000,
       );
+      return bufferedStart < conflictEnd && bufferedEnd > conflictStart;
+    };
 
-      // Check for time overlap with 10-minute buffer
-      if (bufferedStart < conflictEnd && bufferedEnd > conflictStart) {
+    const buildQuery = (extra) => ({
+      ...extra,
+      scheduledAt: {
+        $gte: new Date(bufferedStart.toISOString()),
+        $lt: new Date(bufferedEnd.toISOString()),
+      },
+      ...(excludeId
+        ? { _id: { $ne: new mongoose.Types.ObjectId(excludeId) } }
+        : {}),
+    });
+
+    // 1) Clinic-wide: only owner-accepted appointments block slots
+    const clinicConflicts = await Appointment.find(
+      buildQuery({
+        clinic: new mongoose.Types.ObjectId(clinicId),
+        status: "accepted",
+      }),
+    );
+
+    for (const conflict of clinicConflicts) {
+      if (overlaps(conflict)) {
+        const conflictStart = new Date(conflict.scheduledAt);
+        const conflictEnd = new Date(
+          conflictStart.getTime() + conflict.durationMinutes * 60 * 1000,
+        );
         return {
           hasConflict: true,
           conflict,
           reason: "Time slot conflicts with existing clinic appointment",
           conflictTime: `${conflictStart.toTimeString().slice(0, 5)} - ${conflictEnd.toTimeString().slice(0, 5)}`,
         };
+      }
+    }
+
+    // 2) PT-specific: that PT's active appointments across all sources
+    if (ptId) {
+      const ptConflicts = await Appointment.find(
+        buildQuery({
+          pt: new mongoose.Types.ObjectId(ptId),
+          status: { $in: ["pending", "accepted"] },
+        }),
+      );
+
+      for (const conflict of ptConflicts) {
+        if (overlaps(conflict)) {
+          const conflictStart = new Date(conflict.scheduledAt);
+          const conflictEnd = new Date(
+            conflictStart.getTime() + conflict.durationMinutes * 60 * 1000,
+          );
+          return {
+            hasConflict: true,
+            conflict,
+            reason:
+              "Time slot conflicts with existing physiotherapist appointment",
+            conflictTime: `${conflictStart.toTimeString().slice(0, 5)} - ${conflictEnd.toTimeString().slice(0, 5)}`,
+          };
+        }
       }
     }
 
@@ -202,6 +240,7 @@ export const requestClinicAppointment = async (req, res) => {
           durationMinutes,
           null,
           availabilityResult.hasWorkingHours,
+          pt || null,
         );
         if (conflictCheck.hasConflict) {
           return res.status(409).json({
