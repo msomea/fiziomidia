@@ -133,7 +133,15 @@ function PTDashboardContent() {
           <AppointmentViews
             appointments={appointments || []}
             mode="pt"
-            title={t("appointments")}
+            title={t("upcoming_appointments")}
+            action={
+              <button
+                onClick={() => navigate(`/pt/${_id}/appointments`)}
+                className="btn btn-sm p-1 bg-caribbean text-white hover:bg-tufts"
+              >
+                {t("view_all")}
+              </button>
+            }
             onChanged={() => refreshDashboard(_id)}
             detailPathFor={(appt) => `/pt/appointments/${appt._id}`}
           />
