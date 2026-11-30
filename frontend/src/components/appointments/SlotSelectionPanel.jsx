@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import SlotPickerCalendar from "./SlotPickerCalendar";
+import RecurrenceBuilder from "./RecurrenceBuilder";
 
 // Controlled slot selector supporting single and recurring (multi-slot) booking.
 // value: { type: "single" | "recurring", slots: [{ date: "YYYY-MM-DD", time: "HH:mm" }] }
@@ -57,6 +58,11 @@ export default function SlotSelectionPanel({
     update((p) => ({ type: p.type, slots: p.slots.filter((_, i) => i !== idx) }));
   };
 
+  // Replace the selection with slots generated from a weekly recurrence pattern
+  const applyRecurrence = (generated) => {
+    onChange?.({ type: "recurring", slots: generated });
+  };
+
   const multiSelect = type === "recurring";
   const selectedSlot = type === "single" && slots[0] ? slots[0] : null;
   const selectedSlots = type === "recurring" ? slots : [];
@@ -82,6 +88,10 @@ export default function SlotSelectionPanel({
         {typeBtn("single", t("single"))}
         {typeBtn("recurring", t("recurring"))}
       </div>
+
+      {multiSelect && (
+        <RecurrenceBuilder onGenerate={applyRecurrence} />
+      )}
 
       <SlotPickerCalendar
         availability={availability}

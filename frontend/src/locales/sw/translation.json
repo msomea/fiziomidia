@@ -1480,5 +1480,13 @@
   "appointment_type": "Aina ya miadi",
   "single": "Mara moja",
   "recurring": "Inayorudiwa",
-  "selected_slots": "Muda uliochaguliwa"
+  "selected_slots": "Muda uliochaguliwa",
+  "recur_pattern": "Muundo wa kurudia",
+  "recur_select_day": "Chagua angalau siku moja",
+  "recur_invalid_date": "Tafadhali chagua tarehe ya kuanza sahihi",
+  "recur_no_slots": "Hakuna muda ujao unaolingana na muundo huu",
+  "recur_add_time": "Ongeza muda",
+  "recur_start_date": "Tarehe ya kuanza",
+  "recur_weeks": "Wiki",
+  "recur_generate": "Tengeneza muda"
 }

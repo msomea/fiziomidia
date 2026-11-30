@@ -1478,5 +1478,13 @@
   "appointment_type": "Appointment type",
   "single": "Single",
   "recurring": "Recurring",
-  "selected_slots": "Selected slots"
+  "selected_slots": "Selected slots",
+  "recur_pattern": "Repeat pattern",
+  "recur_select_day": "Select at least one day",
+  "recur_invalid_date": "Please choose a valid start date",
+  "recur_no_slots": "No future slots match this pattern",
+  "recur_add_time": "Add time",
+  "recur_start_date": "Start date",
+  "recur_weeks": "Weeks",
+  "recur_generate": "Generate slots"
 }
