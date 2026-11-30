@@ -3,15 +3,11 @@ import Clinic from "../models/Clinic.js";
 import User from "../models/User.js";
 import mongoose from "mongoose";
 import { invalidateAppointmentCaches } from "../utils/redis.js";
-
-// Helper function to create datetime in East Africa Time
-const createEATDateTime = (date, time) => {
-  const dateTimeString = `${date}T${time}:00`;
-  const utcDate = new Date(dateTimeString);
-  // Convert to East Africa Time (UTC+3)
-  const eatDate = new Date(utcDate.getTime() + 3 * 60 * 60 * 1000);
-  return eatDate;
-};
+import {
+  createEATDateTime,
+  normalizeSlots,
+  checkInternalSlotConflicts,
+} from "../utils/appointmentSlots.js";
 
 // Check clinic working hours and availability
 const checkClinicAvailability = async (clinicId, date, time) => {
@@ -119,77 +115,51 @@ const checkClinicAppointmentConflict = async (
   }
 };
 
-// Request appointment at clinic level
+// Request appointment at clinic level (single or recurring multi-slot)
 export const requestClinicAppointment = async (req, res) => {
   try {
-    const { clinic, pt, date, time, notes, durationMinutes = 60 } = req.body;
+    const {
+      clinic,
+      pt,
+      notes,
+      durationMinutes = 60,
+      appointmentType,
+    } = req.body;
     const requesterId = req.user._id; // get logged-in member
 
     if (!clinic) return res.status(400).json({ message: "Clinic is required" });
-    if (!date) return res.status(400).json({ message: "Date is required" });
-    if (!time) return res.status(400).json({ message: "Time is required" });
 
-    // Create scheduledAt datetime in East Africa Time
-    const scheduledAt = createEATDateTime(date, time);
-
-    // Validate clinic availability
-    let availabilityResult;
-    try {
-      availabilityResult = await checkClinicAvailability(clinic, date, time);
-    } catch (validationError) {
-      return res.status(400).json({
-        message: "Check clinic availability",
-        error: validationError.message,
-      });
+    const slotList = normalizeSlots(req.body);
+    if (slotList.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "Date/time or slots are required" });
     }
 
-    // Check for appointment conflicts only if clinic has working hours
-    try {
-      const conflictCheck = await checkClinicAppointmentConflict(
-        clinic,
-        scheduledAt,
-        durationMinutes,
-        null,
-        availabilityResult.hasWorkingHours,
-      );
-      if (conflictCheck.hasConflict) {
-        return res.status(409).json({
-          message: "Clinic appointment conflict detected",
-          error: `${conflictCheck.reason}. Conflicting time: ${conflictCheck.conflictTime}`,
-          conflict: conflictCheck.conflict,
-        });
-      }
-    } catch (conflictError) {
-      return res.status(500).json({
-        message: "Change time, clinic has existing appointment",
-        error: conflictError.message,
-      });
+    // Fetch clinic once for PT validation and notifications
+    const clinicData = await Clinic.findById(clinic);
+    if (!clinicData) {
+      return res.status(404).json({ message: "Clinic not found" });
     }
 
-    // If PT is specified, validate PT availability
+    // If PT is specified, validate PT works at this clinic (once)
     if (pt) {
       try {
         const ptUser = await User.findById(pt);
         if (!ptUser || ptUser.role !== "physiotherapist") {
-          return res.status(400).json({ message: "Invalid physiotherapist selected" });
+          return res
+            .status(400)
+            .json({ message: "Invalid physiotherapist selected" });
         }
 
-        // Check if PT works at this clinic
-        const clinicData = availabilityResult.clinic;
         const ptWorksAtClinic = clinicData.physiotherapists.some(
-          ptId => ptId.toString() === pt
+          (ptId) => ptId.toString() === pt,
         );
 
         if (!ptWorksAtClinic) {
-          return res.status(400).json({ 
-            message: "Selected physiotherapist does not work at this clinic" 
+          return res.status(400).json({
+            message: "Selected physiotherapist does not work at this clinic",
           });
-        }
-
-        // Optional: Check PT working hours (but don't block if not configured)
-        const hasPTWorkingHours = ptUser.ptProfile?.workingHours?.length > 0;
-        if (hasPTWorkingHours) {
-          // PT working hours check is optional and doesn't block appointment
         }
       } catch (ptError) {
         return res.status(400).json({
@@ -199,40 +169,119 @@ export const requestClinicAppointment = async (req, res) => {
       }
     }
 
-    const appointment = new Appointment({
-      requester: new mongoose.Types.ObjectId(requesterId),
-      pt: pt ? new mongoose.Types.ObjectId(pt) : undefined,
-      clinic: new mongoose.Types.ObjectId(clinic),
-      scheduledAt: scheduledAt,
-      durationMinutes: durationMinutes,
-      // Keep legacy fields for backward compatibility
-      scheduledDate: date,
-      scheduledTime: time,
-      notes,
-    });
+    // Validate every requested slot before creating anything
+    const validatedSlots = [];
+    let lastAvailability = null;
+    for (const slot of slotList) {
+      const { date, time } = slot;
+      const scheduledAt = createEATDateTime(date, time);
 
-    await appointment.save();
+      // Validate clinic availability (working hours)
+      let availabilityResult;
+      try {
+        availabilityResult = await checkClinicAvailability(clinic, date, time);
+      } catch (validationError) {
+        return res.status(400).json({
+          message: "Check clinic availability",
+          error: `${date} ${time}: ${validationError.message}`,
+        });
+      }
+      if (availabilityResult && availabilityResult.isValid === false) {
+        return res.status(400).json({
+          message: "Check clinic availability",
+          error: `${date} ${time}: ${availabilityResult.reason}`,
+        });
+      }
+      lastAvailability = availabilityResult;
+
+      // Check for appointment conflicts only if clinic has working hours
+      try {
+        const conflictCheck = await checkClinicAppointmentConflict(
+          clinic,
+          scheduledAt,
+          durationMinutes,
+          null,
+          availabilityResult.hasWorkingHours,
+        );
+        if (conflictCheck.hasConflict) {
+          return res.status(409).json({
+            message: "Clinic appointment conflict detected",
+            error: `${date} ${time}: ${conflictCheck.reason}. Conflicting time: ${conflictCheck.conflictTime}`,
+            conflict: conflictCheck.conflict,
+          });
+        }
+      } catch (conflictError) {
+        return res.status(500).json({
+          message: "Change time, clinic has existing appointment",
+          error: conflictError.message,
+        });
+      }
+
+      validatedSlots.push({ date, time, scheduledAt });
+    }
+
+    // Ensure the requested slots don't overlap each other
+    const internal = checkInternalSlotConflicts(slotList, durationMinutes);
+    if (internal.hasConflict) {
+      return res.status(409).json({
+        message: "Clinic appointment conflict detected",
+        error: internal.reason,
+      });
+    }
+
+    const isRecurring =
+      appointmentType === "recurring" || validatedSlots.length > 1;
+    const seriesId = isRecurring ? new mongoose.Types.ObjectId() : undefined;
+
+    const created = [];
+    for (const slot of validatedSlots) {
+      const appointment = new Appointment({
+        requester: new mongoose.Types.ObjectId(requesterId),
+        pt: pt ? new mongoose.Types.ObjectId(pt) : undefined,
+        clinic: new mongoose.Types.ObjectId(clinic),
+        scheduledAt: slot.scheduledAt,
+        durationMinutes: durationMinutes,
+        appointmentType: isRecurring ? "recurring" : "single",
+        seriesId,
+        // Keep legacy fields for backward compatibility
+        scheduledDate: slot.date,
+        scheduledTime: slot.time,
+        notes,
+      });
+      await appointment.save();
+      created.push(appointment);
+    }
 
     // Create notification for the CLINIC OWNER
     try {
-      const clinicData = availabilityResult.clinic;
       const clinicOwner = await User.findById(clinicData.ownerUserId);
-      
+
       if (clinicOwner) {
-        let notificationMessage = `New clinic appointment request from ${req.user.fullName || "A patient"} for ${date} at ${time}`;
+        const hasWorkingHours =
+          lastAvailability?.hasWorkingHours ??
+          (clinicData.workingHours && clinicData.workingHours.length > 0);
+
+        let notificationMessage;
         let notificationType = "new_clinic_appointment";
         let notificationPriority = "important";
 
-        // Check if clinic has working hours configured
-        if (!availabilityResult.hasWorkingHours) {
-          notificationMessage += ". \u26a0\ufe0f Please configure your clinic working hours for better scheduling.";
+        if (isRecurring) {
+          notificationMessage = `New recurring clinic appointment request from ${req.user.fullName || "A patient"} with ${created.length} selected slot(s) at ${clinicData.name}`;
+        } else {
+          const slot = validatedSlots[0];
+          notificationMessage = `New clinic appointment request from ${req.user.fullName || "A patient"} for ${slot.date} at ${slot.time} at ${clinicData.name}`;
+        }
+
+        if (!hasWorkingHours) {
+          notificationMessage +=
+            ". ⚠️ Please configure your clinic working hours for better scheduling.";
           notificationType = "setup_clinic_hours";
           notificationPriority = "important";
         }
 
-        // If no PT was specified, remind to assign one
         if (!pt) {
-          notificationMessage += ". \u2139\ufe0f No physiotherapist specified - please assign one.";
+          notificationMessage +=
+            ". ℹ️ No physiotherapist specified - please assign one.";
           notificationType = "assign_physiotherapist";
         }
 
@@ -240,13 +289,12 @@ export const requestClinicAppointment = async (req, res) => {
           type: notificationType,
           message: notificationMessage,
           priority: notificationPriority,
-          relatedId: appointment._id,
+          relatedId: created[0]._id,
           relatedModel: "Appointment",
           read: false,
           createdAt: new Date(),
         };
 
-        // Add notification to clinic owner's notifications array
         clinicOwner.notifications.push(notification);
         await clinicOwner.save();
 
@@ -257,9 +305,11 @@ export const requestClinicAppointment = async (req, res) => {
             if (ptUser) {
               const ptNotification = {
                 type: "clinic_appointment_assigned",
-                message: `New clinic appointment assigned to you from ${req.user.fullName || "A patient"} for ${date} at ${time} at ${clinicData.name}`,
+                message: isRecurring
+                  ? `New recurring clinic appointment assigned to you from ${req.user.fullName || "A patient"} with ${created.length} slot(s) at ${clinicData.name}`
+                  : `New clinic appointment assigned to you from ${req.user.fullName || "A patient"} for ${validatedSlots[0].date} at ${validatedSlots[0].time} at ${clinicData.name}`,
                 priority: "update",
-                relatedId: appointment._id,
+                relatedId: created[0]._id,
                 relatedModel: "Appointment",
                 read: false,
                 createdAt: new Date(),
@@ -269,18 +319,27 @@ export const requestClinicAppointment = async (req, res) => {
               await ptUser.save();
             }
           } catch (ptNotificationError) {
-            console.error("Failed to create PT notification:", ptNotificationError);
+            console.error(
+              "Failed to create PT notification:",
+              ptNotificationError,
+            );
           }
         }
       }
     } catch (notificationError) {
-      console.error("Failed to create clinic owner notification:", notificationError);
+      console.error(
+        "Failed to create clinic owner notification:",
+        notificationError,
+      );
       // Don't fail the appointment creation if notification fails
     }
 
     res.status(201).json({
-      message: "Clinic appointment requested successfully",
-      appointment,
+      message: isRecurring
+        ? `${created.length} recurring clinic appointments requested successfully`
+        : "Clinic appointment requested successfully",
+      appointment: created[0],
+      appointments: created,
     });
   } catch (error) {
     console.error("Request clinic appointment error:", error);

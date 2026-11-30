@@ -24,10 +24,13 @@ export default function SlotPickerCalendar({
   availability, // { workingHours, busy }
   loading = false,
   onWeekChange, // (weekStart: "YYYY-MM-DD", weekEnd: "YYYY-MM-DD", ptId?) => void
-  onSelectSlot, // (date: dayjs, time: "HH:mm") => void
-  selectedSlot, // { date: "YYYY-MM-DD", time: "HH:mm" } optional highlight
+  onSelectSlot, // (date: dayjs, time: "HH:mm") => void  (single mode)
+  selectedSlot, // { date: "YYYY-MM-DD", time: "HH:mm" } optional highlight (single mode)
   durationMinutes = 60,
   ptId, // optional selected PT — refetches availability when changed
+  multiSelect = false, // allow selecting multiple slots (recurring)
+  selectedSlots = [], // [{ date: "YYYY-MM-DD", time: "HH:mm" }] (multi mode)
+  onToggleSlot, // (date: dayjs, time: "HH:mm") => void (multi mode)
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState(isMobile() ? "day" : "week");
@@ -228,14 +231,21 @@ export default function SlotPickerCalendar({
                         </div>
                       ) : (
                         slots.map((s) => {
-                          const isSelected =
-                            selectedSlot?.date === key &&
-                            selectedSlot?.time === s.time;
+                          const isSelected = multiSelect
+                            ? selectedSlots.some(
+                                (sel) => sel.date === key && sel.time === s.time,
+                              )
+                            : selectedSlot?.date === key &&
+                              selectedSlot?.time === s.time;
                           return (
                             <button type="button"
                               key={s.minutes}
                               disabled={s.disabled}
-                              onClick={() => onSelectSlot?.(d, s.time)}
+                              onClick={() =>
+                                multiSelect
+                                  ? onToggleSlot?.(d, s.time)
+                                  : onSelectSlot?.(d, s.time)
+                              }
                               className={`absolute left-0 right-0 w-full text-left px-1 text-[9px] leading-none border-b border-gray-50 ${
                                 s.disabled
                                   ? "text-gray-300 cursor-not-allowed"

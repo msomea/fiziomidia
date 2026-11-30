@@ -18,11 +18,21 @@ const AppointmentSchema = new Schema(
       enum: ["pending", "accepted", "declined", "cancelled", "completed"],
       default: "pending",
     },
+    // "single" = one-off appointment, "recurring" = part of a multi-slot series
+    appointmentType: {
+      type: String,
+      enum: ["single", "recurring"],
+      default: "single",
+    },
+    // Groups all occurrences of a recurring appointment request
+    seriesId: { type: Schema.Types.ObjectId },
     notes: String,
     adminNotes: String,
   },
   { timestamps: true },
 );
+
+AppointmentSchema.index({ seriesId: 1 });
 
 // Method to get scheduled time in East Africa Time
 AppointmentSchema.methods.getScheduledAtEAT = function() {

@@ -3,15 +3,11 @@ import { invalidateAppointmentCaches } from "../utils/redis.js";
 import Clinic from "../models/Clinic.js";
 import mongoose from "mongoose";
 import User from "../models/User.js";
-
-// Helper function to create datetime in East Africa Time
-const createEATDateTime = (date, time) => {
-  const dateTimeString = `${date}T${time}:00`;
-  const utcDate = new Date(dateTimeString);
-  // Convert to East Africa Time (UTC+3)
-  const eatDate = new Date(utcDate.getTime() + 3 * 60 * 60 * 1000);
-  return eatDate;
-};
+import {
+  createEATDateTime,
+  normalizeSlots,
+  checkInternalSlotConflicts,
+} from "../utils/appointmentSlots.js";
 
 // Check for conflicting appointments
 const checkAppointmentConflict = async (
@@ -161,108 +157,142 @@ const validatePTAvailability = async (ptId, date, time) => {
   return { hasWorkingHours: true, isValid: true };
 };
 
-// Request a new appointment
+// Request a new appointment (single or recurring multi-slot)
 export const requestAppointment = async (req, res) => {
   try {
-    const { pt, clinic, date, time, notes, durationMinutes = 60 } = req.body; // pt = selected PT ID, clinic = selected clinic ID
+    const {
+      pt,
+      clinic,
+      notes,
+      durationMinutes = 60,
+      appointmentType,
+    } = req.body; // pt = selected PT ID, clinic = selected clinic ID
     const requesterId = req.user._id; // get logged-in member
 
     if (!pt) return res.status(400).json({ message: "PT is required" });
-    if (!date) return res.status(400).json({ message: "Date is required" });
-    if (!time) return res.status(400).json({ message: "Time is required" });
 
-    // Create scheduledAt datetime in East Africa Time
-    const scheduledAt = createEATDateTime(date, time);
-
-    // Validate PT availability before creating appointment
-    let availabilityResult;
-    try {
-      availabilityResult = await validatePTAvailability(pt, date, time);
-    } catch (validationError) {
-      return res.status(400).json({
-        message: "Check PT Availability",
-        error: validationError.message,
-      });
+    const slotList = normalizeSlots(req.body);
+    if (slotList.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "Date/time or slots are required" });
     }
 
-    // Check for appointment conflicts only if PT has working hours
-    try {
-      const conflictCheck = await checkAppointmentConflict(
-        pt,
-        scheduledAt,
-        durationMinutes,
-        null,
-        availabilityResult.hasWorkingHours,
-      );
-      if (conflictCheck.hasConflict) {
-        return res.status(409).json({
-          message: "Appointment conflict detected",
-          error: `${conflictCheck.reason}. Conflicting time: ${conflictCheck.conflictTime}`,
-          conflict: conflictCheck.conflict,
+    // Validate every requested slot before creating anything
+    const validatedSlots = [];
+    for (const slot of slotList) {
+      const { date, time } = slot;
+      const scheduledAt = createEATDateTime(date, time);
+
+      // Validate PT availability
+      let availabilityResult;
+      try {
+        availabilityResult = await validatePTAvailability(pt, date, time);
+      } catch (validationError) {
+        return res.status(400).json({
+          message: "Check PT Availability",
+          error: `${date} ${time}: ${validationError.message}`,
         });
       }
-    } catch (conflictError) {
-      return res.status(500).json({
-        message: "Change time, PT has existing appointment",
-        error: conflictError.message,
+
+      // Check conflicts against existing appointments
+      try {
+        const conflictCheck = await checkAppointmentConflict(
+          pt,
+          scheduledAt,
+          durationMinutes,
+          null,
+          availabilityResult.hasWorkingHours,
+        );
+        if (conflictCheck.hasConflict) {
+          return res.status(409).json({
+            message: "Appointment conflict detected",
+            error: `${date} ${time}: ${conflictCheck.reason}. Conflicting time: ${conflictCheck.conflictTime}`,
+            conflict: conflictCheck.conflict,
+          });
+        }
+      } catch (conflictError) {
+        return res.status(500).json({
+          message: "Change time, PT has existing appointment",
+          error: conflictError.message,
+        });
+      }
+
+      validatedSlots.push({ date, time, scheduledAt });
+    }
+
+    // Ensure the requested slots don't overlap each other
+    const internal = checkInternalSlotConflicts(slotList, durationMinutes);
+    if (internal.hasConflict) {
+      return res.status(409).json({
+        message: "Appointment conflict detected",
+        error: internal.reason,
       });
     }
 
-    const appointment = new Appointment({
-      requester: new mongoose.Types.ObjectId(requesterId),
-      pt: new mongoose.Types.ObjectId(pt),
-      clinic: clinic ? new mongoose.Types.ObjectId(clinic) : undefined,
-      scheduledAt: scheduledAt,
-      durationMinutes: durationMinutes,
-      // Keep legacy fields for backward compatibility
-      scheduledDate: date,
-      scheduledTime: time,
-      notes,
-    });
+    const isRecurring =
+      appointmentType === "recurring" || validatedSlots.length > 1;
+    const seriesId = isRecurring ? new mongoose.Types.ObjectId() : undefined;
 
-    await appointment.save();
+    const created = [];
+    for (const slot of validatedSlots) {
+      const appointment = new Appointment({
+        requester: new mongoose.Types.ObjectId(requesterId),
+        pt: new mongoose.Types.ObjectId(pt),
+        clinic: clinic ? new mongoose.Types.ObjectId(clinic) : undefined,
+        scheduledAt: slot.scheduledAt,
+        durationMinutes: durationMinutes,
+        appointmentType: isRecurring ? "recurring" : "single",
+        seriesId,
+        // Keep legacy fields for backward compatibility
+        scheduledDate: slot.date,
+        scheduledTime: slot.time,
+        notes,
+      });
+      await appointment.save();
+      created.push(appointment);
+    }
 
-    // Create notification for the PT
+    // Create notification(s) for the PT
     try {
       const ptUser = await User.findById(pt);
       if (ptUser) {
-        // Check if PT has working hours configured
         const hasWorkingHours = ptUser.ptProfile?.workingHours?.length > 0;
 
-        let notificationMessage = `New appointment request from ${req.user.fullName || "A patient"} for ${date} at ${time}`;
+        let notificationMessage;
         let notificationType = "new_appointment";
-        let notificationPriority = "important"; // Default priority for new appointments
+        let notificationPriority = "important";
+
+        if (isRecurring) {
+          notificationMessage = `New recurring appointment request from ${req.user.fullName || "A patient"} with ${created.length} selected slot(s)`;
+        } else {
+          const slot = validatedSlots[0];
+          notificationMessage = `New appointment request from ${req.user.fullName || "A patient"} for ${slot.date} at ${slot.time}`;
+        }
 
         if (!hasWorkingHours) {
           notificationMessage +=
             ". ⚠️ Please configure your working hours in your profile setting for better scheduling.";
           notificationType = "setup_working_hours";
-          notificationPriority = "important"; // Setup reminders are important
+          notificationPriority = "important";
         }
 
         const notification = {
           type: notificationType,
           message: notificationMessage,
           priority: notificationPriority,
-          relatedId: appointment._id,
+          relatedId: created[0]._id,
           relatedModel: "Appointment",
           read: false,
           createdAt: new Date(),
         };
 
-        // Add notification to PT's notifications array
         ptUser.notifications.push(notification);
         await ptUser.save();
 
         console.log(
-          `📱 Notification sent to PT ${ptUser.fullName} for new appointment (Priority: ${notificationPriority})`,
+          `📱 Notification sent to PT ${ptUser.fullName} for ${created.length} appointment(s) (Priority: ${notificationPriority})`,
         );
-
-        if (!hasWorkingHours) {
-          console.log(
-            `⚠️ PT ${ptUser.fullName} has no working hours configured - reminder sent`,
-          );
-        }
       }
     } catch (notificationError) {
       console.error("Failed to create PT notification:", notificationError);
@@ -270,8 +300,11 @@ export const requestAppointment = async (req, res) => {
     }
 
     res.status(201).json({
-      message: "Appointment booked successfully",
-      appointment,
+      message: isRecurring
+        ? `${created.length} recurring appointments booked successfully`
+        : "Appointment booked successfully",
+      appointment: created[0],
+      appointments: created,
     });
   } catch (error) {
     console.error("Request appointment error:", error);

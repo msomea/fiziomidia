@@ -8,7 +8,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { toast } from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import SlotPickerCalendar from "../../components/appointments/SlotPickerCalendar";
+import SlotSelectionPanel from "../../components/appointments/SlotSelectionPanel";
 
 export default function BookAppointment() {
   const { t } = useTranslation();
@@ -19,13 +19,11 @@ export default function BookAppointment() {
   const [pt, setPt] = useState(null);
   const [clinics, setClinics] = useState([]);
   const [selectedClinic, setSelectedClinic] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [availability, setAvailability] = useState(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [selection, setSelection] = useState({ type: "single", slots: [] });
 
   useEffect(() => {
     const loadData = async () => {
@@ -61,16 +59,11 @@ export default function BookAppointment() {
     }
   };
 
-  const handleSelectSlot = (day, hhmm) => {
-    setDate(day.format("YYYY-MM-DD"));
-    setTime(hhmm);
-    setSelectedSlot({ date: day.format("YYYY-MM-DD"), time: hhmm });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!date || !time) {
+    const slots = selection.slots || [];
+    if (slots.length === 0) {
       return toast.error(t("select_date_time"));
     }
 
@@ -83,8 +76,8 @@ export default function BookAppointment() {
       await requestAppointment({
         pt: ptId,
         clinic: selectedClinic,
-        date,
-        time,
+        slots,
+        appointmentType: selection.type,
         notes,
       });
 
@@ -93,7 +86,9 @@ export default function BookAppointment() {
     } catch (error) {
       console.error(error);
       toast.error(
-        error?.response?.data?.message || t("failed_book_appointment")
+        error?.response?.data?.error ||
+          error?.response?.data?.message ||
+          t("failed_book_appointment")
       );
     } finally {
       setLoading(false);
@@ -144,18 +139,13 @@ export default function BookAppointment() {
           <label className="block mb-1 font-medium">
             {t("select_available_slot")}
           </label>
-          <SlotPickerCalendar
+          <SlotSelectionPanel
             availability={availability}
             loading={availabilityLoading}
             onWeekChange={handleWeekChange}
-            onSelectSlot={handleSelectSlot}
-            selectedSlot={selectedSlot}
+            value={selection}
+            onChange={setSelection}
           />
-          {date && time && (
-            <p className="mt-2 text-sm text-caribbean font-medium">
-              {t("selected")}: {date} {time}
-            </p>
-          )}
         </div>
 
         <div>

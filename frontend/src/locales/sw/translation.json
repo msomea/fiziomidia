@@ -1476,5 +1476,9 @@
   "selected": "Imechaguliwa",
   "closed": "Imefungwa",
   "available": "Inapatikana",
-  "busy": "Imejaa"
+  "busy": "Imejaa",
+  "appointment_type": "Aina ya miadi",
+  "single": "Mara moja",
+  "recurring": "Inayorudiwa",
+  "selected_slots": "Muda uliochaguliwa"
 }

@@ -1474,5 +1474,9 @@
   "selected": "Selected",
   "closed": "Closed",
   "available": "Available",
-  "busy": "Busy"
+  "busy": "Busy",
+  "appointment_type": "Appointment type",
+  "single": "Single",
+  "recurring": "Recurring",
+  "selected_slots": "Selected slots"
 }

@@ -11,7 +11,7 @@ import {
   Phone
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import SlotPickerCalendar from "../../components/appointments/SlotPickerCalendar";
+import SlotSelectionPanel from "../../components/appointments/SlotSelectionPanel";
 
 const ClinicAppointmentRequest = () => {
   const { t } = useTranslation();
@@ -22,14 +22,12 @@ const ClinicAppointmentRequest = () => {
   const [clinic, setClinic] = useState(null);
   const [availablePTs, setAvailablePTs] = useState([]);
   const [selectedPT, setSelectedPT] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [clinicLoading, setClinicLoading] = useState(true);
   const [availability, setAvailability] = useState(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [selection, setSelection] = useState({ type: "single", slots: [] });
 
   const fetchClinicData = useCallback(async () => {
     try {
@@ -61,16 +59,11 @@ const ClinicAppointmentRequest = () => {
     }
   };
 
-  const handleSelectSlot = (day, hhmm) => {
-    setDate(day.format("YYYY-MM-DD"));
-    setTime(hhmm);
-    setSelectedSlot({ date: day.format("YYYY-MM-DD"), time: hhmm });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!date || !time) {
+    const slots = selection.slots || [];
+    if (slots.length === 0) {
       return toast.error(t("select_date_time"));
     }
 
@@ -79,8 +72,8 @@ const ClinicAppointmentRequest = () => {
       await requestClinicAppointment({
         clinic: clinicId,
         pt: selectedPT || undefined, // Send undefined if no PT selected
-        date,
-        time,
+        slots,
+        appointmentType: selection.type,
         notes,
       });
 
@@ -179,9 +172,7 @@ const ClinicAppointmentRequest = () => {
                 checked={!selectedPT}
                 onChange={() => {
                   setSelectedPT("");
-                  setSelectedSlot(null);
-                  setDate("");
-                  setTime("");
+                  setSelection({ type: "single", slots: [] });
                 }}
                 className="mr-3"
               />
@@ -207,9 +198,7 @@ const ClinicAppointmentRequest = () => {
                 checked={!selectedPT}
                 onChange={() => {
                   setSelectedPT("");
-                  setSelectedSlot(null);
-                  setDate("");
-                  setTime("");
+                  setSelection({ type: "single", slots: [] });
                 }}
                 className="mr-3"
               />
@@ -237,9 +226,7 @@ const ClinicAppointmentRequest = () => {
                   checked={selectedPT === pt._id}
                   onChange={(e) => {
                     setSelectedPT(e.target.value);
-                    setSelectedSlot(null);
-                    setDate("");
-                    setTime("");
+                    setSelection({ type: "single", slots: [] });
                   }}
                   className="mr-3"
                 />
@@ -266,19 +253,14 @@ const ClinicAppointmentRequest = () => {
           <label className="block mb-1 font-medium text-gray-700">
             {t("select_available_slot")}
           </label>
-          <SlotPickerCalendar
+          <SlotSelectionPanel
             availability={availability}
             loading={availabilityLoading}
             onWeekChange={handleWeekChange}
-            onSelectSlot={handleSelectSlot}
-            selectedSlot={selectedSlot}
             ptId={selectedPT || undefined}
+            value={selection}
+            onChange={setSelection}
           />
-          {date && time && (
-            <p className="mt-2 text-sm text-caribbean font-medium">
-              {t("selected")}: {date} {time}
-            </p>
-          )}
         </div>
 
         <div>
