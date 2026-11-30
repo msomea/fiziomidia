@@ -10,7 +10,9 @@ export const createPTRequest = async (req, res) => {
 
     // Validate inputs
     if (!clinicId || !physiotherapistId) {
-      return res.status(400).json({ error: "Clinic ID and Physiotherapist ID are required" });
+      return res
+        .status(400)
+        .json({ error: "Clinic ID and Physiotherapist ID are required" });
     }
 
     // Check if clinic exists and user owns it
@@ -20,7 +22,9 @@ export const createPTRequest = async (req, res) => {
     }
 
     if (clinic.ownerUserId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: "Not authorized to send requests for this clinic" });
+      return res
+        .status(403)
+        .json({ error: "Not authorized to send requests for this clinic" });
     }
 
     // Check if PT exists and is a physiotherapist
@@ -31,22 +35,54 @@ export const createPTRequest = async (req, res) => {
 
     // Check if PT is already in the clinic
     if (clinic.physiotherapists.includes(physiotherapistId)) {
-      return res.status(400).json({ error: "Physiotherapist is already part of this clinic" });
+      return res
+        .status(400)
+        .json({ error: "Physiotherapist is already part of this clinic" });
     }
 
-    // Check if request already exists
+    // Check if request already exists (any status — unique index allows only one per clinic+PT)
     const existingRequest = await PTRequest.findOne({
       clinicId,
       physiotherapistId,
-      status: { $in: ["pending", "accepted"] }
     });
 
     if (existingRequest) {
-      return res.status(400).json({ 
-        error: existingRequest.status === "pending" 
-          ? "Request already pending" 
-          : "Physiotherapist already joined this clinic" 
+      if (existingRequest.status === "pending") {
+        return res.status(400).json({ error: "Request already pending" });
+      }
+      if (existingRequest.status === "accepted") {
+        return res
+          .status(400)
+          .json({ error: "Physiotherapist already joined this clinic" });
+      }
+
+      // Re-invite: reactivate a rejected/cancelled request
+      existingRequest.status = "pending";
+      existingRequest.requestedBy = req.user._id;
+      existingRequest.message = message || "";
+      existingRequest.responseMessage = undefined;
+      existingRequest.respondedAt = undefined;
+      existingRequest.requestedAt = new Date();
+      await existingRequest.save();
+
+      const pt = await User.findById(physiotherapistId);
+      pt.notifications.push({
+        type: "clinic_invitation",
+        message: `You have been invited to join ${clinic.name}`,
+        read: false,
+        createdAt: new Date(),
       });
+      await pt.save();
+
+      await CacheService.del(`user:${pt._id}:notifications`);
+      await CacheService.del(`clinic:${clinicId}:requests`);
+
+      const reactivated = await PTRequest.findById(existingRequest._id)
+        .populate("clinicId", "name")
+        .populate("physiotherapistId", "fullName email profileImageUrl")
+        .populate("requestedBy", "fullName email");
+
+      return res.status(201).json(reactivated);
     }
 
     // Create the request
@@ -54,23 +90,23 @@ export const createPTRequest = async (req, res) => {
       clinicId,
       physiotherapistId,
       requestedBy: req.user._id,
-      message: message || ""
+      message: message || "",
     });
 
     await ptRequest.save();
 
     // Populate for response
     const populatedRequest = await PTRequest.findById(ptRequest._id)
-      .populate('clinicId', 'name')
-      .populate('physiotherapistId', 'fullName email profileImageUrl')
-      .populate('requestedBy', 'fullName email');
+      .populate("clinicId", "name")
+      .populate("physiotherapistId", "fullName email profileImageUrl")
+      .populate("requestedBy", "fullName email");
 
     // Add notification to PT
     pt.notifications.push({
       type: "clinic_invitation",
       message: `You have been invited to join ${clinic.name}`,
       read: false,
-      createdAt: new Date()
+      createdAt: new Date(),
     });
     await pt.save();
 

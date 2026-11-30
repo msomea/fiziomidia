@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-hot-toast";
 import { 
   Star, 
+  StarHalf,
   ChevronDown,
   Loader2,
   Edit,
@@ -46,7 +47,7 @@ const PTRatings = ({ ptId }) => {
   const fetchPTRatings = useCallback(async () => {
     try {
       const response = await fetchPTById(physiotherapistId);
-      setPtData({ ptProfile: response });
+      setPtData(response);
     } catch (error) {
       console.error("Error fetching PT ratings:", error);
     } finally {

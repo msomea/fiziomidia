@@ -155,7 +155,7 @@ const ClinicManagement = ({ user, t }) => {
       fetchPTRequests(editingClinic._id);
     } catch (error) {
       console.error("Error sending PT request:", error);
-      toast.error(error.response?.data?.message || t("failed_to_send_request"));
+      toast.error(error.response?.data?.error || error.response?.data?.message || t("failed_to_send_request"));
     }
   };
 
