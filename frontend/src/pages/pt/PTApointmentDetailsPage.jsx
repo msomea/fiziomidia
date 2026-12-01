@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { fetchAppointmentById, updateAppointmentStatus } from "../../api/appointments";
 import { Loader2, X } from "lucide-react";
+import { appointmentStart } from "../../components/appointments/calendarUtils";
 import toast from "react-hot-toast";
 
 export default function PTAppointmentDetailsPage() {
@@ -95,9 +95,9 @@ export default function PTAppointmentDetailsPage() {
           <div>
             <p className="text-sm text-gray-500">{t("scheduled_at")}</p>
             <p className="font-medium">
-              {dayjs(appointment.scheduledAt).format(
+              {appointmentStart(appointment)?.format(
                 "DD MMM YYYY • HH:mm"
-              )}
+              ) || "—"}
             </p>
           </div>
 

@@ -49,6 +49,14 @@ export const getAppointmentsByMember = async (memberId) => {
   return res.data;
 };
 
+// Search registered members (patients) for manual appointment booking
+export const searchMembers = async (q) => {
+  const res = await API.get(`${API_URL}/users/search/members`, {
+    params: { q },
+  });
+  return res.data;
+};
+
 // Update user language preference
 export const updateLanguage = async (language) => {
   const res = await API.put("/users/update-language", { language });

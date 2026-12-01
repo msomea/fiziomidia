@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { getMemberClinicAppointments } from "../../api/clinicAppointments";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
-import { Loader2, X, CalendarDays, List } from "lucide-react";
+import { Loader2, X, CalendarDays, List, Plus } from "lucide-react";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import { appointmentStart } from "../../components/appointments/calendarUtils";
+import ScheduleActionModal from "../../components/appointments/ScheduleActionModal";
+import { getAvailabilityBlocks } from "../../api/availabilityBlocks";
 
 export default function PTClinicAppointmentPage() {
   const { user } = useAuth();
@@ -16,6 +18,9 @@ export default function PTClinicAppointmentPage() {
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState("calendar");
+  const [blocks, setBlocks] = useState([]);
+  const [actionSlot, setActionSlot] = useState(null);
+  const [showActionModal, setShowActionModal] = useState(false);
 
   const loadClinicAppointments = async () => {
     try {
@@ -28,9 +33,31 @@ export default function PTClinicAppointmentPage() {
     }
   };
 
+  const loadBlocks = async () => {
+    try {
+      const data = await getAvailabilityBlocks();
+      setBlocks(data.blocks || []);
+    } catch {
+      // breaks are optional
+    }
+  };
+
   useEffect(() => {
     if (!user?._id) return;
     loadClinicAppointments();
+    loadBlocks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, user?._id]);
+
+  // Refetch when the user returns to the tab so reschedules/breaks show up
+  useEffect(() => {
+    if (!user?._id) return;
+    const onFocus = () => {
+      loadClinicAppointments();
+      loadBlocks();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, user?._id]);
 
@@ -109,19 +136,37 @@ export default function PTClinicAppointmentPage() {
       </div>
 
       {view === "calendar" ? (
-        <AppointmentCalendar
-          appointments={filteredAppointments}
-          mode="clinic"
-          modeFor={(appt) =>
-            appt.clinic?.ownerUserId === user?._id ? "clinic" : "pt"
-          }
-          onChanged={loadClinicAppointments}
-          detailPathFor={(appt) =>
-            appt.clinic?.ownerUserId === user?._id
-              ? `/pt/clinic-appointments/${appt._id}`
-              : `/pt/appointments/${appt._id}`
-          }
-        />
+        <>
+          <div className="flex justify-end mb-2">
+            <button
+              onClick={() => setShowActionModal(true)}
+              className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-full bg-caribbean text-white hover:bg-tufts"
+            >
+              <Plus size={14} /> {t("new_appointment")}
+            </button>
+          </div>
+          <AppointmentCalendar
+            appointments={filteredAppointments}
+            blocks={blocks}
+            mode="clinic"
+            modeFor={(appt) =>
+              appt.clinic?.ownerUserId === user?._id ? "clinic" : "pt"
+            }
+            onChanged={() => {
+              loadClinicAppointments();
+              loadBlocks();
+            }}
+            onSlotClick={(date, time) => {
+              setActionSlot({ date, time });
+              setShowActionModal(true);
+            }}
+            detailPathFor={(appt) =>
+              appt.clinic?.ownerUserId === user?._id
+                ? `/pt/clinic-appointments/${appt._id}`
+                : `/pt/appointments/${appt._id}`
+            }
+          />
+        </>
       ) : (
       <>
       {/* MOBILE VIEW (Cards) */}
@@ -141,7 +186,7 @@ export default function PTClinicAppointmentPage() {
             </div>
 
             <p className="text-sm text-gray-500 mt-1">
-              {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format("DD MMM YYYY HH:mm")}
+              {appointmentStart(appt)?.format("DD MMM YYYY HH:mm") || "—"}
             </p>
 
             <p className="text-sm text-gray-600 mt-1">
@@ -149,7 +194,9 @@ export default function PTClinicAppointmentPage() {
             </p>
 
             <p className="text-sm text-gray-600 mt-1">
-              {appt.requester?.fullName ? `${t("patient")}: ${appt.requester?.fullName}` : t("no_patient")}
+              {(appt.patientDetails?.fullName || appt.requester?.fullName)
+                ? `${t("patient")}: ${appt.patientDetails?.fullName || appt.requester?.fullName}`
+                : t("no_patient")}
             </p>
 
             {appt.adminNotes && (
@@ -189,15 +236,13 @@ export default function PTClinicAppointmentPage() {
               <tr key={appt._id} className="text-tufts">
                 <td>{appt.clinic?.name}</td>
                 <td>
-                  {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format(
-                    "DD/MM/YYYY HH:mm"
-                  )}
+                  {appointmentStart(appt)?.format("DD/MM/YYYY HH:mm") || "—"}
                 </td>
                 <td>
                   {appt.pt?.fullName || t("no_specific_pt")}
                 </td>
                 <td>
-                  {appt.requester?.fullName || t("no_patient")}
+                  {appt.patientDetails?.fullName || appt.requester?.fullName || t("no_patient")}
                 </td>
                 <td>
                   {t(`status_${appt.status?.toLowerCase()}`)}
@@ -224,6 +269,21 @@ export default function PTClinicAppointmentPage() {
         </div>
       )}
       </>
+      )}
+
+      {showActionModal && (
+        <ScheduleActionModal
+          initialDate={actionSlot?.date}
+          initialTime={actionSlot?.time}
+          onClose={() => {
+            setShowActionModal(false);
+            setActionSlot(null);
+          }}
+          onCreated={() => {
+            loadClinicAppointments();
+            loadBlocks();
+          }}
+        />
       )}
     </div>
   );

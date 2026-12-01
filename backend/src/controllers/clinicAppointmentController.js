@@ -1,12 +1,15 @@
 import Appointment from "../models/Appointment.js";
 import Clinic from "../models/Clinic.js";
 import User from "../models/User.js";
+import AvailabilityBlock from "../models/AvailabilityBlock.js";
 import mongoose from "mongoose";
 import { invalidateAppointmentCaches } from "../utils/redis.js";
+import { notifyAppointmentRescheduled } from "../services/appointmentNotificationService.js";
 import {
   createEATDateTime,
   normalizeSlots,
   checkInternalSlotConflicts,
+  toWallISO,
 } from "../utils/appointmentSlots.js";
 
 // Check clinic working hours and availability
@@ -458,8 +461,14 @@ export const getClinicAppointments = async (req, res) => {
 export const updateClinicAppointmentStatus = async (req, res) => {
   try {
     const { appointmentId } = req.params;
-    const { status, assignedPT, scheduledDate, scheduledTime, notes } =
-      req.body;
+    const {
+      status,
+      assignedPT,
+      scheduledDate,
+      scheduledTime,
+      notes,
+      applyToSeries,
+    } = req.body;
     const userId = req.user._id;
 
     // Validate status
@@ -491,6 +500,58 @@ export const updateClinicAppointmentStatus = async (req, res) => {
     if (status === "accepted" && !assignedPT && !appointment.pt) {
       return res.status(400).json({
         error: "Must assign a physiotherapist when accepting appointment",
+      });
+    }
+
+    // Series-wide accept: update every pending occurrence in the series
+    if (applyToSeries && appointment.seriesId && status === "accepted") {
+      const seriesAppts = await Appointment.find({
+        seriesId: appointment.seriesId,
+        clinic: appointment.clinic._id,
+        status: "pending",
+      });
+
+      // Apply PT assignment to all occurrences lacking one
+      const ptToAssign = assignedPT || appointment.pt || undefined;
+      const updated = [];
+      for (const s of seriesAppts) {
+        s.status = status;
+        if (ptToAssign) s.pt = ptToAssign;
+        if (notes) s.adminNotes = notes;
+        await s.save();
+        updated.push(s);
+      }
+
+      for (const s of updated) {
+        await invalidateAppointmentCaches(s);
+      }
+
+      // Single notification to the requester
+      try {
+        if (appointment.requester?._id || appointment.requester) {
+          const requesterUser = await User.findById(
+            appointment.requester._id || appointment.requester,
+          );
+          if (requesterUser) {
+            requesterUser.notifications.push({
+              type: "clinic_appointment_update",
+              message: `Your recurring clinic appointment series (${updated.length} appointment(s)) at ${appointment.clinic.name} has been ${status}`,
+              priority: "update",
+              relatedId: appointment._id,
+              relatedModel: "Appointment",
+              read: false,
+              createdAt: new Date(),
+            });
+            await requesterUser.save();
+          }
+        }
+      } catch (e) {
+        console.error("Series notification failed:", e);
+      }
+
+      return res.json({
+        message: `Series updated: ${updated.length} appointment(s) ${status}`,
+        appointments: updated,
       });
     }
 
@@ -748,7 +809,9 @@ export const getClinicAvailability = async (req, res) => {
       return res.status(400).json({ error: "start and end are required" });
     }
 
-    const clinic = await Clinic.findById(clinicId).select("workingHours");
+    const clinic = await Clinic.findById(clinicId).select(
+      "workingHours ownerUserId",
+    );
     if (!clinic) {
       return res.status(404).json({ error: "Clinic not found" });
     }
@@ -760,10 +823,12 @@ export const getClinicAvailability = async (req, res) => {
     const rangeEnd = new Date(endDate.getTime() + 3 * 60 * 60 * 1000);
 
     const toBusy = (a) => ({
-      start: a.scheduledAt,
-      end: new Date(
-        new Date(a.scheduledAt).getTime() +
-          (a.durationMinutes || 60) * 60 * 1000,
+      start: toWallISO(a.scheduledAt),
+      end: toWallISO(
+        new Date(
+          new Date(a.scheduledAt).getTime() +
+            (a.durationMinutes || 60) * 60 * 1000,
+        ),
       ),
     });
 
@@ -775,6 +840,17 @@ export const getClinicAvailability = async (req, res) => {
     }).select("scheduledAt durationMinutes");
 
     const busy = clinicAppointments.map(toBusy);
+
+    // Clinic/owner break blocks also count as busy
+    const blockQuery = {
+      start: { $lt: rangeEnd },
+      end: { $gt: rangeStart },
+      $or: [{ clinic: clinicId }, { owner: clinic.ownerUserId }],
+    };
+    const blocks = await AvailabilityBlock.find(blockQuery).select("start end");
+    for (const b of blocks) {
+      busy.push({ start: toWallISO(b.start), end: toWallISO(b.end) });
+    }
 
     // PT-specific busy: all of that PT's active appointments
     let workingHours = clinic.workingHours || [];
@@ -836,7 +912,8 @@ export const getClinicAppointmentById = async (req, res) => {
     // 3. The clinic owner
     // 4. An admin
     
-    const isRequester = appointment.requester._id.toString() === userId.toString();
+    const requesterId = appointment.requester?._id || appointment.requester;
+    const isRequester = requesterId?.toString() === userId.toString();
     const isAssignedPT = appointment.pt?._id?.toString() === userId.toString();
     const clinic = await Clinic.findById(appointment.clinic._id);
     const isClinicOwner = clinic?.ownerUserId?.toString() === userId.toString();
@@ -850,5 +927,167 @@ export const getClinicAppointmentById = async (req, res) => {
   } catch (error) {
     console.error("Error fetching clinic appointment:", error);
     res.status(500).json({ error: "Failed to fetch clinic appointment" });
+  }
+};
+
+// Reschedule a clinic appointment (clinic owner, assigned PT, or admin)
+export const rescheduleClinicAppointment = async (req, res) => {
+  try {
+    const { appointmentId } = req.params;
+    const { date, time, durationMinutes, scheduledAt: rawScheduledAt } =
+      req.body;
+    const userId = req.user._id;
+
+    const appointment = await Appointment.findById(appointmentId)
+      .populate("requester", "fullName email")
+      .populate("pt", "fullName email")
+      .populate("clinic", "name ownerUserId");
+
+    if (!appointment) {
+      return res.status(404).json({ error: "Appointment not found" });
+    }
+
+    // Members cannot reschedule
+    if (req.user.role === "member") {
+      return res
+        .status(403)
+        .json({ error: "Members cannot reschedule appointments" });
+    }
+
+    const isClinicOwner =
+      appointment.clinic?.ownerUserId &&
+      userId.toString() === appointment.clinic.ownerUserId.toString();
+    const isAssignedPT =
+      appointment.pt && userId.toString() === appointment.pt._id.toString();
+
+    if (!isClinicOwner && !isAssignedPT && req.user.role !== "admin") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+
+    if (!["pending", "accepted"].includes(appointment.status)) {
+      return res.status(400).json({
+        error: `Cannot reschedule an appointment with status "${appointment.status}"`,
+      });
+    }
+
+    const newScheduledAt = rawScheduledAt
+      ? new Date(rawScheduledAt)
+      : date && time
+        ? createEATDateTime(date, time)
+        : null;
+    if (!newScheduledAt || isNaN(newScheduledAt.getTime())) {
+      return res.status(400).json({ error: "Valid date/time is required" });
+    }
+
+    const finalDuration = durationMinutes || appointment.durationMinutes || 60;
+    const oldScheduledAt = appointment.scheduledAt;
+
+    // Conflict check: clinic-wide accepted appointments + assigned PT's active ones
+    const clinic = await Clinic.findById(appointment.clinic._id);
+    const hasWorkingHours =
+      clinic?.workingHours && clinic.workingHours.length > 0;
+
+    const appointmentStart = new Date(newScheduledAt);
+    const appointmentEnd = new Date(
+      appointmentStart.getTime() + finalDuration * 60 * 1000,
+    );
+    const bufferedStart = new Date(appointmentStart.getTime() - 10 * 60 * 1000);
+    const bufferedEnd = new Date(appointmentEnd.getTime() + 10 * 60 * 1000);
+
+    const overlaps = (c) => {
+      const cs = new Date(c.scheduledAt);
+      const ce = new Date(
+        cs.getTime() + (c.durationMinutes || 60) * 60 * 1000,
+      );
+      return bufferedStart < ce && bufferedEnd > cs;
+    };
+
+    const conflictQuery = {
+      scheduledAt: {
+        $gte: new Date(bufferedStart.toISOString()),
+        $lt: new Date(bufferedEnd.toISOString()),
+      },
+      _id: { $ne: appointment._id },
+    };
+
+    // Clinic-wide: only owner-accepted appointments block slots
+    const clinicConflicts = await Appointment.find({
+      ...conflictQuery,
+      clinic: appointment.clinic._id,
+      status: "accepted",
+    });
+    const clinicHit = clinicConflicts.find(overlaps);
+    if (clinicHit && hasWorkingHours) {
+      return res.status(409).json({
+        message: "Clinic appointment conflict detected",
+        error: "Time slot conflicts with an existing clinic appointment",
+      });
+    }
+
+    // PT-specific conflicts
+    if (appointment.pt) {
+      const ptConflicts = await Appointment.find({
+        ...conflictQuery,
+        pt: appointment.pt._id || appointment.pt,
+        status: { $in: ["pending", "accepted"] },
+      });
+      const ptHit = ptConflicts.find(overlaps);
+      if (ptHit) {
+        return res.status(409).json({
+          message: "Appointment conflict detected",
+          error: "Time slot conflicts with an existing physiotherapist appointment",
+        });
+      }
+    }
+
+    // Break blocks
+    const block = await AvailabilityBlock.findOne({
+      start: { $lt: appointmentEnd },
+      end: { $gt: appointmentStart },
+      $or: [
+        { clinic: appointment.clinic._id },
+        { owner: clinic?.ownerUserId },
+        ...(appointment.pt
+          ? [{ owner: appointment.pt._id || appointment.pt }]
+          : []),
+      ],
+    });
+    if (block) {
+      return res.status(409).json({
+        message: "Time slot is blocked",
+        error: "The requested time overlaps a scheduled break",
+      });
+    }
+
+    appointment.scheduledAt = newScheduledAt;
+    // Keep wall-clock fields in sync. When only an ISO scheduledAt was
+    // given, derive the EAT wall time (UTC+3) from the instant.
+    if (date) appointment.scheduledDate = date;
+    else {
+      const eat = new Date(newScheduledAt.getTime() + 3 * 60 * 60 * 1000);
+      appointment.scheduledDate = eat.toISOString().split("T")[0];
+    }
+    if (time) appointment.scheduledTime = time;
+    else {
+      const eat = new Date(newScheduledAt.getTime() + 3 * 60 * 60 * 1000);
+      appointment.scheduledTime = eat.toISOString().slice(11, 16);
+    }
+    if (durationMinutes) appointment.durationMinutes = durationMinutes;
+    await appointment.save();
+
+    await invalidateAppointmentCaches(appointment);
+    await notifyAppointmentRescheduled(
+      appointment,
+      oldScheduledAt,
+      newScheduledAt,
+    );
+
+    res.json({
+      message: "Appointment rescheduled successfully",
+      appointment,
+    });
+  } catch (error) {
+    console.error("Error rescheduling clinic appointment:", error);
+    res.status(500).json({ error: "Failed to reschedule appointment" });
   }
 };

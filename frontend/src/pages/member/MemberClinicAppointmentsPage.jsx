@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { getMemberClinicAppointments } from "../../api/clinicAppointments";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
 import { Loader2, X, CalendarDays, List } from "lucide-react";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import { appointmentStart } from "../../components/appointments/calendarUtils";
 
 export default function MemberClinicAppointmentsPage() {
   const { user } = useAuth();
@@ -31,6 +31,15 @@ export default function MemberClinicAppointmentsPage() {
   useEffect(() => {
     if (!user?._id) return;
     loadClinicAppointments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, user?._id]);
+
+  // Refetch when the user returns to the tab so PT/clinic reschedules show up
+  useEffect(() => {
+    if (!user?._id) return;
+    const onFocus = () => loadClinicAppointments();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, user?._id]);
 
@@ -134,7 +143,7 @@ export default function MemberClinicAppointmentsPage() {
             </div>
 
             <p className="text-sm text-gray-500 mt-1">
-              {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format("DD MMM YYYY HH:mm")}
+              {appointmentStart(appt)?.format("DD MMM YYYY HH:mm") || "—"}
             </p>
 
             <p className="text-sm text-gray-600 mt-1">
@@ -182,9 +191,7 @@ export default function MemberClinicAppointmentsPage() {
               <tr key={appt._id} className="text-tufts">
                 <td>{appt.clinic?.name}</td>
                 <td>
-                  {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format(
-                    "DD/MM/YYYY HH:mm"
-                  )}
+                  {appointmentStart(appt)?.format("DD/MM/YYYY HH:mm") || "—"}
                 </td>
                 <td>
                   {appt.pt?.fullName || t("no_specific_pt")}

@@ -75,6 +75,18 @@ STYLE EXAMPLE (structure only — write your OWN topic, do NOT copy this):
 
 RULES:
 - The ENTIRE output must be in Kiswahili — no English sentences (medical terms in brackets are OK)
+- Use CORRECT Kiswahili medical terms — follow this glossary (English in brackets is allowed once for clarity):
+  spinal cord = uti wa mgongo | brain = ubongo | stroke = kiharusi | physiotherapy = fiziotherapia
+  back pain = maumivu ya mgongo | neck pain = maumivu ya shingo | joint = kiungo | muscle = msuli
+  ligament = mshipi wa viungo | tendon = mshipi wa misuli | bone = mfupa | fracture = mvunjiko wa mfupa
+  sprain = kuteguka kiungo | arthritis = baridi yabisi (rheumatoid arthritis = uvimbe wa viungo)
+  osteoporosis = udhaifu wa mifupa | herniated disc = diski iliyoteleza
+  rehabilitation = utengamao| exercise = mazoezi | posture = mkao wa mwili | chronic pain = maumivu sugu
+  inflammation = uvimbe | swelling = uvimbe | numbness = ganzi | paralysis = kupooza | wheelchair = kiti mwendo
+  crutches = fimbo za kutembelea | brace = kifaa cha kuzuia kiungo | massage = masaji | ultrasound therapy = tiba ya ultrasound
+  electrotherapy = tiba ya umeme | hydrotherapy = tiba ya maji | heat therapy = tiba ya joto | cold therapy = tiba ya baridi
+  patient = mgonjwa | caregiver = mlezi | clinic = kliniki | hospital = hospitali | doctor = daktari
+  diagnosis = utambuzi | treatment = matibabu | recovery = kupona | prevention = kuzuia | symptoms = dalili
 - Be accurate, safe, and encouraging; never diagnose or prescribe
 - Write the FULL body — do not stop early, do not summarize, do not use placeholders
 - NO MARKDOWN — the forum is plain text. Never use **bold**, *italic*, # headers, inline code, or [links](url). Write list items as plain lines starting with "- " followed by a short phrase, e.g.:

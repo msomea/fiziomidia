@@ -38,9 +38,12 @@ const COLUMNS = {
   ],
 };
 
+const patientName = (a) =>
+  a.patientDetails?.fullName || a.requester?.fullName || "—";
+
 const LIST_PRIMARY = {
-  pt: (a) => a.requester?.fullName || "—",
-  clinic: (a) => a.requester?.fullName || "—",
+  pt: patientName,
+  clinic: patientName,
   member: (a) => a.pt?.fullName || "—",
 };
 
@@ -87,7 +90,7 @@ export default function AppointmentViews({
   const cell = (appt, key) => {
     switch (key) {
       case "patient":
-        return appt.requester?.fullName || "—";
+        return patientName(appt);
       case "pt":
         return appt.pt?.fullName || "—";
       case "clinic":

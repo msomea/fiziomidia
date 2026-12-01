@@ -36,6 +36,20 @@ export const dayStart = () => {
   );
 };
 
+// Strip markdown syntax so the report renders as clean plain text
+// (emails, admin UI, logs) even if the model slips.
+const toPlainText = (text) =>
+  (text || "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/_([^_]+)_/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*•]\s+/gm, "- ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+
 // Anomaly thresholds — conservative; flags require human review
 const THRESHOLDS = {
   pendingPTRequests: 10,
@@ -49,8 +63,12 @@ const THRESHOLDS = {
  * LLM to summarize + flag anomalies. The LLM interprets; it never invents numbers.
  */
 export const generateReport = async () => {
-  const since = dayStart();
-  const weekAhead = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  // Rolling 24-hour window ending now — avoids empty "today" reports
+  // early in the day and matches what admins expect from a daily digest.
+  const now = new Date();
+  const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const periodLabel = `last 24 hours (${since.toISOString()} → ${now.toISOString()})`;
+  const weekAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
   const [
     newUsers,
@@ -93,13 +111,13 @@ export const generateReport = async () => {
   ]);
 
   const stats = {
-    period: "today (Africa/Dar_es_Salaam)",
+    period: periodLabel,
     newUserRegistrations: newUsers,
     pendingPhysiotherapistApplications: pendingPT,
     newClinics,
     newForumPosts: newPosts,
     newForumComments: newComments,
-    appointmentsCreated: appointmentsToday,
+    appointmentsCreated: appointmentsInWindow,
     pendingCopyrightReports: pendingReports,
     promotionsExpiringWithin7Days: expiringClinicPromos + expiringPTPromos,
     aiDraftsAwaitingReview: pendingAIContent,
@@ -126,17 +144,19 @@ export const generateReport = async () => {
       `${newUsers} new registrations in 24h — possible spike/bot activity`,
     );
 
-  const prompt = `Here is today's FizioMidia platform activity data (all numbers are exact database counts):
+  const prompt = `Here is the FizioMidia platform activity data for the ${periodLabel} (all numbers are exact database counts):
 
 ${JSON.stringify(stats, null, 2)}
 
 Rule-based anomaly flags already detected: ${anomalies.length ? anomalies.join("; ") : "none"}
 
-Write a concise daily admin report (max 300 words):
-1. Summary of activity
-2. Items needing attention (pending PT applications, copyright reports, AI drafts awaiting review, expiring promotions)
-3. Comment on the flagged anomalies — are they genuinely concerning or within normal range?
-Use the exact numbers provided; do not invent counts.`;
+Write a concise admin report (max 300 words):
+1. State the reporting period clearly (the "period" field above)
+2. Summary of activity
+3. Items needing attention (pending PT applications, copyright reports, AI drafts awaiting review, expiring promotions)
+4. Comment on the flagged anomalies — are they genuinely concerning or within normal range?
+Use the exact numbers provided; do not invent counts.
+IMPORTANT: Output PLAIN TEXT only — no markdown. Never use **bold**, *italic*, # headers, bullet symbols like • or -, or [links](url). Use simple sentences and numbered lists like "1." if needed.`;
 
   const result = await runAgent("virtualAdmin", prompt, {
     maxOutputTokens: 900,
@@ -158,7 +178,7 @@ Use the exact numbers provided; do not invent counts.`;
     action: "REPORT_GENERATED",
     model: result.model,
     tokensUsed: (result.promptTokens || 0) + (result.completionTokens || 0),
-    details: { stats, anomalies, report: result.text },
+    details: { stats, anomalies, report: toPlainText(result.text) },
   });
 
   // Persist anomaly flags for the human-review queue
@@ -173,9 +193,9 @@ Use the exact numbers provided; do not invent counts.`;
 
   return {
     ok: true,
-    report: result.text,
+    report: toPlainText(result.text),
     stats,
     anomalies,
     model: result.model,
   };
-};;
+};;;;;;;

@@ -16,6 +16,9 @@ router.get("/", authenticate, userController.getAllUsers);
 // Search physiotherapists
 router.get("/search/physiotherapists", authenticate, userController.searchPhysiotherapists);
 
+// Search registered members (patients) for manual appointment booking
+router.get("/search/members", authenticate, userController.searchMembers);
+
 // Get current user profile
 router.get("/profile", authenticate, userController.getProfile);
 

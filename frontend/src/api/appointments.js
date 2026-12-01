@@ -21,6 +21,7 @@ export const updateAppointmentStatus = async (
   date,
   time,
   durationMinutes,
+  extra = {},
 ) => {
   const res = await API.patch(`${API_URL}/appointments/${id}/status`, {
     status,
@@ -28,7 +29,20 @@ export const updateAppointmentStatus = async (
     date,
     time,
     durationMinutes,
+    ...extra,
   });
+  return res.data;
+};
+
+// Reschedule an appointment (PT / clinic owner / admin)
+export const rescheduleAppointment = async (id, data) => {
+  const res = await API.patch(`${API_URL}/appointments/${id}/reschedule`, data);
+  return res.data;
+};
+
+// Create an appointment on behalf of a patient (PT / clinic owner / admin)
+export const createManualAppointment = async (data) => {
+  const res = await API.post(`${API_URL}/appointments/manual`, data);
   return res.data;
 };
 

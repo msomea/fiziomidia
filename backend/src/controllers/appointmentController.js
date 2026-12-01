@@ -1,12 +1,15 @@
 import Appointment from "../models/Appointment.js";
 import { invalidateAppointmentCaches } from "../utils/redis.js";
 import Clinic from "../models/Clinic.js";
+import AvailabilityBlock from "../models/AvailabilityBlock.js";
 import mongoose from "mongoose";
 import User from "../models/User.js";
+import { notifyAppointmentRescheduled } from "../services/appointmentNotificationService.js";
 import {
   createEATDateTime,
   normalizeSlots,
   checkInternalSlotConflicts,
+  toWallISO,
 } from "../utils/appointmentSlots.js";
 
 // Check for conflicting appointments
@@ -102,6 +105,18 @@ const checkAppointmentConflict = async (
       `Change time, PT has existing appointment: ${error.message}`,
     );
   }
+};
+
+// Check for overlapping availability blocks (breaks) owned by a user/clinic
+const checkBlockConflict = async ({ ownerId, clinicId, start, end }) => {
+  const query = {
+    start: { $lt: end },
+    end: { $gt: start },
+  };
+  if (clinicId) query.clinic = clinicId;
+  else query.owner = ownerId;
+  const block = await AvailabilityBlock.findOne(query);
+  return { hasConflict: !!block, block };
 };
 
 // Validate PT availability for requested date and time
@@ -400,14 +415,17 @@ export const getAppointments = async (req, res) => {
 export const updateAppointmentStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, scheduledAt, date, time, durationMinutes } = req.body;
+    const { status, scheduledAt, date, time, durationMinutes, applyToSeries } =
+      req.body;
     const appt = await Appointment.findById(id);
     if (!appt) return res.status(404).json({ error: "Not found" });
 
+    const isRequester =
+      appt.requester && req.user._id.toString() === appt.requester.toString();
     if (
       req.user.role !== "admin" &&
-      req.user._id.toString() !== appt.pt.toString() &&
-      req.user._id.toString() !== appt.requester.toString()
+      req.user._id.toString() !== (appt.pt?._id || appt.pt)?.toString() &&
+      !isRequester
     ) {
       return res.status(403).json({ error: "Forbidden" });
     }
@@ -416,6 +434,52 @@ export const updateAppointmentStatus = async (req, res) => {
     const validStatuses = ["accepted", "declined", "cancelled", "completed"];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ error: "Invalid status value" });
+    }
+
+    // Series-wide update: accept/decline/cancel every pending occurrence
+    if (applyToSeries && appt.seriesId && status === "accepted") {
+      const seriesAppts = await Appointment.find({
+        seriesId: appt.seriesId,
+        pt: appt.pt,
+        status: "pending",
+      });
+
+      const updated = [];
+      for (const s of seriesAppts) {
+        s.status = status;
+        await s.save();
+        updated.push(s);
+      }
+
+      for (const s of updated) {
+        await invalidateAppointmentCaches(s);
+      }
+
+      // Single notification to the requester summarizing the series
+      try {
+        if (appt.requester) {
+          const requesterUser = await User.findById(appt.requester);
+          if (requesterUser) {
+            requesterUser.notifications.push({
+              type: "appointment_update",
+              message: `Your recurring appointment series (${updated.length} appointment(s)) has been ${status}`,
+              priority: "update",
+              relatedId: appt._id,
+              relatedModel: "Appointment",
+              read: false,
+              createdAt: new Date(),
+            });
+            await requesterUser.save();
+          }
+        }
+      } catch (e) {
+        console.error("Series notification failed:", e);
+      }
+
+      return res.json({
+        message: `Series updated: ${updated.length} appointment(s) ${status}`,
+        appointments: updated,
+      });
     }
 
     // Handle scheduledAt updates (support both new format and legacy)
@@ -566,10 +630,12 @@ export const getAppointmentById = async (req, res) => {
     if (!appt) return res.status(404).json({ error: "Appointment not found" });
 
     const userId = req.user._id.toString();
+    const requesterId = appt.requester?._id || appt.requester;
+    const ptId = appt.pt?._id || appt.pt;
     if (
       req.user.role === "guest" &&
-      userId !== appt.pt.toString() &&
-      userId !== appt.requester.toString()
+      userId !== ptId?.toString() &&
+      userId !== requesterId?.toString()
     ) {
       return res.status(403).json({ error: "Forbidden" });
     }
@@ -629,12 +695,24 @@ export const getPTAvailability = async (req, res) => {
     }).select("scheduledAt durationMinutes");
 
     const busy = appointments.map((a) => ({
-      start: a.scheduledAt,
-      end: new Date(
-        new Date(a.scheduledAt).getTime() +
-          (a.durationMinutes || 60) * 60 * 1000,
+      start: toWallISO(a.scheduledAt),
+      end: toWallISO(
+        new Date(
+          new Date(a.scheduledAt).getTime() +
+            (a.durationMinutes || 60) * 60 * 1000,
+        ),
       ),
     }));
+
+    // PT break blocks also count as busy
+    const blocks = await AvailabilityBlock.find({
+      owner: pt,
+      start: { $lt: rangeEnd },
+      end: { $gt: rangeStart },
+    }).select("start end");
+    for (const b of blocks) {
+      busy.push({ start: toWallISO(b.start), end: toWallISO(b.end) });
+    }
 
     res.json({
       workingHours: ptUser.ptProfile?.workingHours || [],
@@ -643,6 +721,318 @@ export const getPTAvailability = async (req, res) => {
   } catch (err) {
     console.error("PT availability error:", err);
     res.status(500).json({ error: "Failed to fetch availability" });
+  }
+};
+
+// Reschedule an appointment (PT, clinic owner, or admin — never members)
+export const rescheduleAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { date, time, durationMinutes, scheduledAt: rawScheduledAt } =
+      req.body;
+
+    const appt = await Appointment.findById(id)
+      .populate("requester", "fullName email")
+      .populate("pt", "fullName email")
+      .populate("clinic", "name ownerUserId");
+    if (!appt) return res.status(404).json({ error: "Appointment not found" });
+
+    // Members cannot reschedule
+    if (req.user.role === "member") {
+      return res
+        .status(403)
+        .json({ error: "Members cannot reschedule appointments" });
+    }
+
+    const isPT = appt.pt && req.user._id.toString() === appt.pt._id.toString();
+    const isClinicOwner =
+      appt.clinic?.ownerUserId &&
+      req.user._id.toString() === appt.clinic.ownerUserId.toString();
+    if (req.user.role !== "admin" && !isPT && !isClinicOwner) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+
+    if (!["pending", "accepted"].includes(appt.status)) {
+      return res.status(400).json({
+        error: `Cannot reschedule an appointment with status "${appt.status}"`,
+      });
+    }
+
+    const newScheduledAt = rawScheduledAt
+      ? new Date(rawScheduledAt)
+      : date && time
+        ? createEATDateTime(date, time)
+        : null;
+    if (!newScheduledAt || isNaN(newScheduledAt.getTime())) {
+      return res.status(400).json({ error: "Valid date/time is required" });
+    }
+
+    const finalDuration = durationMinutes || appt.durationMinutes || 60;
+    const oldScheduledAt = appt.scheduledAt;
+
+    // Conflict check against other appointments
+    const ptId = appt.pt?._id || appt.pt;
+    if (ptId) {
+      const ptUser = await User.findById(ptId);
+      const hasWorkingHours = ptUser?.ptProfile?.workingHours?.length > 0;
+      const conflictCheck = await checkAppointmentConflict(
+        ptId.toString(),
+        newScheduledAt,
+        finalDuration,
+        id,
+        hasWorkingHours,
+      );
+      if (conflictCheck.hasConflict) {
+        return res.status(409).json({
+          message: "Appointment conflict detected",
+          error: `${conflictCheck.reason}. Conflicting time: ${conflictCheck.conflictTime}`,
+        });
+      }
+    }
+
+    // Conflict check against break blocks
+    const blockCheck = await checkBlockConflict({
+      ownerId: req.user._id,
+      clinicId: appt.clinic?._id || appt.clinic || undefined,
+      start: newScheduledAt,
+      end: new Date(newScheduledAt.getTime() + finalDuration * 60 * 1000),
+    });
+    if (blockCheck.hasConflict) {
+      return res.status(409).json({
+        message: "Time slot is blocked",
+        error: "The requested time overlaps a scheduled break",
+      });
+    }
+
+    appt.scheduledAt = newScheduledAt;
+    // Keep wall-clock fields in sync. When only an ISO scheduledAt was
+    // given, derive the EAT wall time (UTC+3) from the instant.
+    if (date) appt.scheduledDate = date;
+    else {
+      const eat = new Date(newScheduledAt.getTime() + 3 * 60 * 60 * 1000);
+      appt.scheduledDate = eat.toISOString().split("T")[0];
+    }
+    if (time) appt.scheduledTime = time;
+    else {
+      const eat = new Date(newScheduledAt.getTime() + 3 * 60 * 60 * 1000);
+      appt.scheduledTime = eat.toISOString().slice(11, 16);
+    }
+    if (durationMinutes) appt.durationMinutes = durationMinutes;
+    await appt.save();
+
+    await invalidateAppointmentCaches(appt);
+    await notifyAppointmentRescheduled(appt, oldScheduledAt, newScheduledAt);
+
+    res.json({
+      message: "Appointment rescheduled successfully",
+      appointment: appt,
+    });
+  } catch (err) {
+    console.error("Reschedule appointment error:", err);
+    res.status(500).json({ error: "Failed to reschedule appointment" });
+  }
+};
+
+// Create an appointment on behalf of a patient (PT or clinic owner)
+// patientMode: "registered" (patientId) | "unregistered" (patientDetails)
+export const createManualAppointment = async (req, res) => {
+  try {
+    const {
+      patientMode,
+      patientId,
+      patientDetails,
+      pt,
+      clinic,
+      date,
+      time,
+      durationMinutes = 60,
+      notes,
+    } = req.body;
+
+    if (!date || !time) {
+      return res.status(400).json({ error: "Date and time are required" });
+    }
+    if (!["registered", "unregistered"].includes(patientMode)) {
+      return res
+        .status(400)
+        .json({ error: "patientMode must be 'registered' or 'unregistered'" });
+    }
+
+    const creatorId = req.user._id;
+    const isAdmin = req.user.role === "admin";
+    const isPT = req.user.role === "physiotherapist";
+
+    // Resolve the acting PT (defaults to creator for PTs)
+    const effectivePT = pt || (isPT ? creatorId : undefined);
+    if (!effectivePT) {
+      return res.status(400).json({ error: "A physiotherapist is required" });
+    }
+
+    const ptUser = await User.findById(effectivePT);
+    if (!ptUser || ptUser.role !== "physiotherapist") {
+      return res.status(400).json({ error: "Invalid physiotherapist" });
+    }
+
+    // If a clinic is given, verify the actor owns it (or is the PT working there)
+    let clinicDoc = null;
+    if (clinic) {
+      clinicDoc = await Clinic.findById(clinic);
+      if (!clinicDoc) {
+        return res.status(404).json({ error: "Clinic not found" });
+      }
+      const ownsClinic =
+        clinicDoc.ownerUserId?.toString() === creatorId.toString();
+      const worksAtClinic = clinicDoc.physiotherapists?.some(
+        (id) => id.toString() === creatorId.toString(),
+      );
+      if (!isAdmin && !ownsClinic && !worksAtClinic && !isPT) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+    }
+
+    // Resolve patient
+    let requesterId;
+    let details = null;
+    if (patientMode === "registered") {
+      if (!patientId) {
+        return res.status(400).json({ error: "patientId is required" });
+      }
+      const patient = await User.findById(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      requesterId = patient._id;
+      details = {
+        fullName: patient.fullName,
+        phone: patient.phone,
+        email: patient.email,
+      };
+    } else {
+      if (!patientDetails?.fullName) {
+        return res
+          .status(400)
+          .json({ error: "patientDetails.fullName is required" });
+      }
+      // requester = creator so ownership checks keep working
+      requesterId = creatorId;
+      details = {
+        fullName: patientDetails.fullName,
+        phone: patientDetails.phone,
+        email: patientDetails.email,
+      };
+    }
+
+    const scheduledAt = createEATDateTime(date, time);
+
+    // Validate PT availability
+    let availabilityResult;
+    try {
+      availabilityResult = await validatePTAvailability(
+        effectivePT,
+        date,
+        time,
+      );
+    } catch (validationError) {
+      return res.status(400).json({
+        message: "Check PT availability",
+        error: validationError.message,
+      });
+    }
+
+    // Conflict checks
+    const conflictCheck = await checkAppointmentConflict(
+      effectivePT,
+      scheduledAt,
+      durationMinutes,
+      null,
+      availabilityResult.hasWorkingHours,
+    );
+    if (conflictCheck.hasConflict) {
+      return res.status(409).json({
+        message: "Appointment conflict detected",
+        error: `${conflictCheck.reason}. Conflicting time: ${conflictCheck.conflictTime}`,
+      });
+    }
+
+    const blockCheck = await checkBlockConflict({
+      ownerId: effectivePT,
+      clinicId: clinic || undefined,
+      start: scheduledAt,
+      end: new Date(scheduledAt.getTime() + durationMinutes * 60 * 1000),
+    });
+    if (blockCheck.hasConflict) {
+      return res.status(409).json({
+        message: "Time slot is blocked",
+        error: "The requested time overlaps a scheduled break",
+      });
+    }
+
+    const appointment = new Appointment({
+      requester: new mongoose.Types.ObjectId(requesterId),
+      patientDetails: details,
+      pt: new mongoose.Types.ObjectId(effectivePT),
+      clinic: clinic ? new mongoose.Types.ObjectId(clinic) : undefined,
+      scheduledAt,
+      scheduledDate: date,
+      scheduledTime: time,
+      durationMinutes,
+      appointmentType: "single",
+      status: "accepted", // owner-created appointments are confirmed
+      notes,
+    });
+    await appointment.save();
+
+    await invalidateAppointmentCaches(appointment);
+
+    // Notify the patient (registered only — unregistered have no account)
+    if (patientMode === "registered") {
+      try {
+        const patient = await User.findById(requesterId);
+        if (patient) {
+          patient.notifications.push({
+            type: "appointment_update",
+            message: `An appointment was scheduled for you on ${date} at ${time}${clinicDoc ? ` at ${clinicDoc.name}` : ""}`,
+            priority: "update",
+            relatedId: appointment._id,
+            relatedModel: "Appointment",
+            read: false,
+            createdAt: new Date(),
+          });
+          await patient.save();
+        }
+      } catch (e) {
+        console.error("Patient notification failed:", e);
+      }
+    }
+
+    // Notify the assigned PT if different from creator
+    if (effectivePT.toString() !== creatorId.toString()) {
+      try {
+        const assignedPT = await User.findById(effectivePT);
+        if (assignedPT) {
+          assignedPT.notifications.push({
+            type: "new_appointment",
+            message: `New appointment scheduled for you on ${date} at ${time} with ${details.fullName}`,
+            priority: "important",
+            relatedId: appointment._id,
+            relatedModel: "Appointment",
+            read: false,
+            createdAt: new Date(),
+          });
+          await assignedPT.save();
+        }
+      } catch (e) {
+        console.error("PT notification failed:", e);
+      }
+    }
+
+    res.status(201).json({
+      message: "Appointment created successfully",
+      appointment,
+    });
+  } catch (err) {
+    console.error("Manual appointment creation error:", err);
+    res.status(500).json({ error: "Failed to create appointment" });
   }
 };
 
@@ -655,11 +1045,9 @@ export const deleteAppointment = async (req, res) => {
 
     // Only requester, PT, or admin can delete
     const userId = req.user._id.toString();
-    if (
-      req.user.role !== "admin" &&
-      userId !== appt.pt.toString() &&
-      userId !== appt.requester.toString()
-    ) {
+    const isRequester = appt.requester && userId === appt.requester.toString();
+    const isPT = appt.pt && userId === (appt.pt._id || appt.pt).toString();
+    if (req.user.role !== "admin" && !isPT && !isRequester) {
       return res.status(403).json({ error: "Forbidden" });
     }
 

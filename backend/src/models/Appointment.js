@@ -3,7 +3,14 @@ const { Schema } = mongoose;
 
 const AppointmentSchema = new Schema(
   {
-    requester: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    // Optional for owner-created appointments for unregistered patients
+    requester: { type: Schema.Types.ObjectId, ref: "User" },
+    // Details for patients without a FizioMidia account (walk-ins)
+    patientDetails: {
+      fullName: { type: String },
+      phone: { type: String },
+      email: { type: String },
+    },
     pt: { type: Schema.Types.ObjectId, ref: "User" },
     clinic: { type: Schema.Types.ObjectId, ref: "Clinic" },
     requestedAt: { type: Date, default: Date.now },

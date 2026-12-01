@@ -2,6 +2,7 @@ import { useState } from "react";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { updateClinicAppointmentStatus, getClinicPTsForAssignment } from "../../../api/clinicAppointments";
+import { appointmentStart } from "../../appointments/calendarUtils";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router";
 export default function ClinicAppointmentManagement({ appointments, clinicId }) {
@@ -47,13 +48,14 @@ export default function ClinicAppointmentManagement({ appointments, clinicId }) 
     await fetchAvailablePTs();
   };
 
-  const updateStatus = async (id, newStatus, assignedPT = null, notes = null) => {
+  const updateStatus = async (id, newStatus, assignedPT = null, notes = null, applyToSeries = false) => {
     try {
       setUpdatingId(id);
 
       const updateData = { status: newStatus };
       if (assignedPT) updateData.assignedPT = assignedPT;
       if (notes) updateData.notes = notes;
+      if (applyToSeries) updateData.applyToSeries = true;
 
       await updateClinicAppointmentStatus(id, updateData);
 
@@ -72,7 +74,13 @@ export default function ClinicAppointmentManagement({ appointments, clinicId }) 
       toast.error(t("must_assign_pt"));
       return;
     }
-    updateStatus(selectedAppointment._id, "accepted", selectedPT, adminNotes);
+    updateStatus(
+      selectedAppointment._id,
+      "accepted",
+      selectedPT,
+      adminNotes,
+      !!selectedAppointment.seriesId,
+    );
   };
 
   if (!appointments || appointments.length === 0) {
@@ -126,18 +134,27 @@ export default function ClinicAppointmentManagement({ appointments, clinicId }) 
                 <tr key={appt._id}>
                   <td>
                     <div>
-                      <div className="font-medium">{appt.requester?.fullName}</div>
-                      {appt.requester?.email && (
-                        <div className="text-sm text-gray-500">{appt.requester.email}</div>
+                      <div className="font-medium">
+                        {appt.patientDetails?.fullName || appt.requester?.fullName}
+                      </div>
+                      {(appt.patientDetails?.email || appt.requester?.email) && (
+                        <div className="text-sm text-gray-500">
+                          {appt.patientDetails?.email || appt.requester.email}
+                        </div>
+                      )}
+                      {appt.patientDetails?.phone && (
+                        <div className="text-sm text-gray-500">
+                          {appt.patientDetails.phone}
+                        </div>
                       )}
                     </div>
                   </td>
 
                   <td>
                     <div>
-                      <div>{dayjs(appt.scheduledAt || appt.scheduledDate).format("ddd, DD/MM/YYYY")}</div>
+                      <div>{appointmentStart(appt)?.format("ddd, DD/MM/YYYY") || "—"}</div>
                       <div className="text-sm text-gray-500">
-                        {dayjs(appt.scheduledAt || appt.scheduledDate).format("HH:mm")}
+                        {appointmentStart(appt)?.format("HH:mm") || "—"}
                       </div>
                     </div>
                   </td>

@@ -398,6 +398,31 @@ export const updateLanguage = async (req, res) => {
   }
 };
 
+// Search registered members (patients) by name, email, or phone
+export const searchMembers = async (req, res) => {
+  try {
+    const { q } = req.query;
+    if (!q || q.trim().length < 2) {
+      return res.json([]);
+    }
+
+    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+
+    const users = await User.find({
+      role: "member",
+      $or: [{ fullName: regex }, { email: regex }, { phone: regex }],
+    })
+      .select("_id fullName email phone profileImageUrl")
+      .limit(10)
+      .sort({ fullName: 1 });
+
+    res.json(users);
+  } catch (error) {
+    console.error("Error searching members:", error);
+    res.status(500).json({ error: "Failed to search members" });
+  }
+};
+
 // Search physiotherapists
 export const searchPhysiotherapists = async (req, res) => {
   try {

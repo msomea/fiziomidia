@@ -9,6 +9,11 @@ export const createEATDateTime = (date, time) => {
   return eatDate;
 };
 
+// Appointments/blocks store scheduledAt as an instant whose UTC ISO equals
+// the EAT wall time. Availability endpoints must send busy ranges as
+// timezone-less wall-time strings so the browser parses them as local time.
+export const toWallISO = (date) => new Date(date).toISOString().slice(0, 19);
+
 // Normalize incoming slot selection into [{ date, time }] list.
 // Supports new `slots` array or legacy single `date` + `time`.
 export const normalizeSlots = (body) => {

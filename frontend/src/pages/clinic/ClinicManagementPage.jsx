@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTranslation } from "react-i18next";
-import { Building2, Loader2 } from "lucide-react";
+import { Building2, Loader2, Plus } from "lucide-react";
 import { getClinicOwnedByPT, getMyPTRequests } from "../../api/clinics";
 import { getClinicAppointments } from "../../api/clinicAppointments";
 import { getMyClinicPromotions } from "../../api/promotions";
+import { getAvailabilityBlocks } from "../../api/availabilityBlocks";
 import ClinicManagement from "../../components/ptsetting/ClinicManagement";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import ScheduleActionModal from "../../components/appointments/ScheduleActionModal";
 import ClinicPromotionStatus from "../../components/dashboard/ClinicPromotionStatus";
 import ClinicInvitations from "../../components/dashboard/pt/ClinicInvitations";
 
@@ -15,9 +17,12 @@ export default function ClinicManagementPage() {
   const { t } = useTranslation();
   const [clinics, setClinics] = useState([]);
   const [appointments, setAppointments] = useState([]);
+  const [blocks, setBlocks] = useState([]);
   const [clinicPromotions, setClinicPromotions] = useState([]);
   const [ptRequests, setPtRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [actionSlot, setActionSlot] = useState(null);
+  const [showActionModal, setShowActionModal] = useState(false);
 
   const load = useCallback(async () => {
     if (!user?._id) return;
@@ -41,8 +46,26 @@ export default function ClinicManagementPage() {
           return true;
         }),
       );
+
+      // Break blocks: own blocks + blocks scoped to each owned clinic
+      const blockResults = await Promise.all([
+        getAvailabilityBlocks().catch(() => ({ blocks: [] })),
+        ...list.map((c) =>
+          getAvailabilityBlocks({ clinic: c._id }).catch(() => ({ blocks: [] })),
+        ),
+      ]);
+      const allBlocks = blockResults.flatMap((r) => r.blocks || []);
+      const seenBlocks = new Set();
+      setBlocks(
+        allBlocks.filter((b) => {
+          if (seenBlocks.has(b._id)) return false;
+          seenBlocks.add(b._id);
+          return true;
+        }),
+      );
     } catch {
       setAppointments([]);
+      setBlocks([]);
     } finally {
       setLoading(false);
     }
@@ -68,6 +91,13 @@ export default function ClinicManagementPage() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Refetch when the user returns to the tab so reschedules/breaks show up
+  useEffect(() => {
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [load]);
 
   useEffect(() => {
@@ -110,18 +140,41 @@ export default function ClinicManagementPage() {
           <div className="flex justify-center py-10">
             <Loader2 className="animate-spin text-caribbean" size={28} />
           </div>
-        ) : appointments.length === 0 ? (
-          <p className="text-gray-500 text-center py-8">
-            {t("no_appointments_found")}
-          </p>
         ) : (
-          <AppointmentCalendar
-            appointments={appointments}
-            mode="clinic"
-            onChanged={load}
-          />
+          <>
+            <div className="flex justify-end mb-2">
+              <button
+                onClick={() => setShowActionModal(true)}
+                className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-full bg-caribbean text-white hover:bg-tufts"
+              >
+                <Plus size={14} /> {t("new_appointment")}
+              </button>
+            </div>
+            <AppointmentCalendar
+              appointments={appointments}
+              blocks={blocks}
+              mode="clinic"
+              onChanged={load}
+              onSlotClick={(date, time) => {
+                setActionSlot({ date, time });
+                setShowActionModal(true);
+              }}
+            />
+          </>
         )}
       </div>
+
+      {showActionModal && (
+        <ScheduleActionModal
+          initialDate={actionSlot?.date}
+          initialTime={actionSlot?.time}
+          onClose={() => {
+            setShowActionModal(false);
+            setActionSlot(null);
+          }}
+          onCreated={load}
+        />
+      )}
     </div>
   );
 }

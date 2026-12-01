@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { getAppointmentsByMember, deleteAppointment } from "../../api/appointments";
 import toast from "react-hot-toast";
 import { Loader2, X, Trash2, CalendarDays, List } from "lucide-react";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import { appointmentStart } from "../../components/appointments/calendarUtils";
 
 export default function MemberAppointmentsPage() {
   const { t } = useTranslation();
@@ -30,6 +30,14 @@ export default function MemberAppointmentsPage() {
 
   useEffect(() => {
     loadAppointments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, id]);
+
+  // Refetch when the user returns to the tab so PT/clinic reschedules show up
+  useEffect(() => {
+    const onFocus = () => loadAppointments();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, id]);
 
@@ -193,7 +201,7 @@ export default function MemberAppointmentsPage() {
             </div>
 
             <p className="text-sm text-gray-500 mt-1">
-              {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format("DD MMM YYYY HH:mm")}
+              {appointmentStart(appt)?.format("DD MMM YYYY HH:mm") || "—"}
             </p>
 
             <p className="text-sm text-gray-600 mt-1">
@@ -237,9 +245,7 @@ export default function MemberAppointmentsPage() {
               <tr key={appt._id} className="text-tufts">
                 <td>{appt.pt?.fullName}</td>
                 <td>
-                  {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format(
-                    "DD/MM/YYYY HH:mm"
-                  )}
+                  {appointmentStart(appt)?.format("DD/MM/YYYY HH:mm") || "—"}
                 </td>
                 <td>{appt.clinic?.name}</td>
                 <td>

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { updateAppointmentStatus } from "../../../api/appointments";
+import { appointmentStart } from "../../appointments/calendarUtils";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router";
 
@@ -81,7 +81,7 @@ export default function UpcomingAppointments({ appointments, viewMore }) {
                 <td>{appt.requester?.fullName}</td>
 
                 <td>
-                  {dayjs(appt.scheduledAt || appt.scheduledDate).format("ddd, DD/MM/YYYY")}
+                  {appointmentStart(appt)?.format("ddd, DD/MM/YYYY") || "—"}
                 </td>
 
                 <td>{appt.clinic?.name}</td>

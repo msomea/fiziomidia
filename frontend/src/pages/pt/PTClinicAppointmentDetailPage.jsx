@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { getClinicAppointmentById, updateClinicAppointmentStatus, getClinicPTsForAssignment } from "../../api/clinicAppointments";
 import { Loader2, X } from "lucide-react";
+import { appointmentStart } from "../../components/appointments/calendarUtils";
 import toast from "react-hot-toast";
 
 export default function PTClinicAppointmentDetailPage() {
@@ -147,9 +148,7 @@ export default function PTClinicAppointmentDetailPage() {
           <div>
             <p className="text-sm text-gray-500">{t("scheduled_at")}</p>
             <p className="font-medium">
-              {dayjs(appointment.scheduledAt || `${appointment.scheduledDate}T${appointment.scheduledTime}`).format(
-                "DD MMM YYYY • HH:mm"
-              )}
+              {appointmentStart(appointment)?.format("DD MMM YYYY • HH:mm") || "—"}
             </p>
           </div>
 
@@ -254,7 +253,7 @@ export default function PTClinicAppointmentDetailPage() {
                   {t("patient")}: {appointment.requester?.fullName}
                 </label>
                 <label className="block text-sm font-medium mb-2">
-                  {t("date_time")}: {dayjs(appointment.scheduledAt || `${appointment.scheduledDate}T${appointment.scheduledTime}`).format("ddd, DD MMM YYYY HH:mm")}
+                  {t("date_time")}: {appointmentStart(appointment)?.format("ddd, DD MMM YYYY HH:mm") || "—"}
                 </label>
               </div>
 

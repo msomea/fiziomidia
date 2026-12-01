@@ -1,6 +1,6 @@
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { appointmentStart } from "../../appointments/calendarUtils";
 
 export default function MemberClinicAppointments({ appointments, viewMore }) {
   const { t } = useTranslation();
@@ -80,9 +80,9 @@ export default function MemberClinicAppointments({ appointments, viewMore }) {
 
                 <td>
                   <div>
-                    <div>{dayjs(appt.scheduledAt || appt.scheduledDate).format("ddd, DD/MM/YYYY")}</div>
+                    <div>{appointmentStart(appt)?.format("ddd, DD/MM/YYYY") || "—"}</div>
                     <div className="text-sm text-gray-500">
-                      {dayjs(appt.scheduledAt || appt.scheduledDate).format("HH:mm")}
+                      {appointmentStart(appt)?.format("HH:mm") || "—"}
                     </div>
                   </div>
                 </td>

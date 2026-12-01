@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
 import { ChevronLeft, ChevronRight, CalendarDays, List } from "lucide-react";
 import AppointmentDetailModal from "./AppointmentDetailModal";
 import CurrentTimeLine from "./CurrentTimeLine";
+import { deleteAvailabilityBlock } from "../../api/availabilityBlocks";
 import {
   HOURS,
   HOUR_HEIGHT,
+  DAY_START_HOUR,
+  SLOT_MINUTES,
   startOfWeek,
   weekDays,
   appointmentStart,
@@ -14,6 +18,7 @@ import {
   blockHeight,
   layoutDayAppointments,
   statusColor,
+  minutesToTime,
 } from "./calendarUtils";
 
 const isMobile = () =>
@@ -21,15 +26,18 @@ const isMobile = () =>
 
 export default function AppointmentCalendar({
   appointments = [],
+  blocks = [],
   mode = "pt", // "pt" | "clinic" | "member"
   modeFor, // optional (appt) => mode override
   onChanged,
   detailPathFor,
+  onSlotClick, // optional (dateStr, timeStr) => void — enables empty-slot actions
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState(isMobile() ? "day" : "week");
   const [cursor, setCursor] = useState(() => dayjs());
   const [selected, setSelected] = useState(null);
+  const [hiddenBlocks, setHiddenBlocks] = useState(() => new Set());
 
   const days = useMemo(() => {
     if (view === "day") return [cursor.startOf("day")];
@@ -52,6 +60,91 @@ export default function AppointmentCalendar({
   }, [appointments]);
 
   const todayKey = dayjs().format("YYYY-MM-DD");
+
+  // Break blocks grouped by day (wall-time fields preferred)
+  const blockStart = (b) =>
+    b.date && b.startTime ? dayjs(`${b.date}T${b.startTime}`) : dayjs(b.start);
+  const blockEnd = (b) =>
+    b.date && b.endTime ? dayjs(`${b.date}T${b.endTime}`) : dayjs(b.end);
+
+  const blocksByDay = useMemo(() => {
+    const map = new Map();
+    for (const b of blocks) {
+      if (hiddenBlocks.has(b._id)) continue;
+      const s = blockStart(b);
+      const e = blockEnd(b);
+      if (!s.isValid() || !e.isValid()) continue;
+      // A block may span midnight — register on each covered day
+      let cursor = s.startOf("day");
+      const last = e.startOf("day");
+      while (cursor.isBefore(last) || cursor.isSame(last)) {
+        const key = cursor.format("YYYY-MM-DD");
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push({ ...b, _s: s, _e: e });
+        cursor = cursor.add(1, "day");
+      }
+    }
+    return map;
+  }, [blocks, hiddenBlocks]);
+
+  const handleGridClick = (day, e) => {
+    if (!onSlotClick) return;
+    if (e.target.closest("button")) return; // clicked an appointment/block
+    const rect = e.currentTarget.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const minutesFromStart = (y / HOUR_HEIGHT) * 60;
+    const totalMinutes = DAY_START_HOUR * 60 + minutesFromStart;
+    const snapped = Math.floor(totalMinutes / SLOT_MINUTES) * SLOT_MINUTES;
+    const hh = Math.floor(snapped / 60);
+    if (hh < DAY_START_HOUR || hh >= 24) return;
+    onSlotClick(day.format("YYYY-MM-DD"), minutesToTime(snapped));
+  };
+
+  const handleBlockClick = (block, e) => {
+    e.stopPropagation();
+
+    // Optimistic hide + undo toast (same pattern as forum post delete)
+    setHiddenBlocks((prev) => new Set(prev).add(block._id));
+
+    let undoClicked = false;
+    toast(
+      (tToast) => (
+        <div className="flex items-center gap-3">
+          <span>{t("break_deleted")}</span>
+          <button
+            onClick={() => {
+              undoClicked = true;
+              setHiddenBlocks((prev) => {
+                const next = new Set(prev);
+                next.delete(block._id);
+                return next;
+              });
+              toast.dismiss(tToast.id);
+            }}
+            className="text-blue-500 underline"
+          >
+            {t("undo")}
+          </button>
+        </div>
+      ),
+      { duration: 5000 },
+    );
+
+    setTimeout(async () => {
+      if (undoClicked) return;
+      try {
+        await deleteAvailabilityBlock(block._id);
+        onChanged?.();
+      } catch (err) {
+        setHiddenBlocks((prev) => {
+          const next = new Set(prev);
+          next.delete(block._id);
+          return next;
+        });
+        toast.error(err?.response?.data?.error || t("failed_delete_break"));
+      }
+    }, 5000);
+  };
 
   return (
     <div className="bg-white rounded-xl shadow">
@@ -168,13 +261,46 @@ export default function AppointmentCalendar({
               return (
                 <div
                   key={key}
-                  className="relative border-l border-gray-100 overflow-hidden"
+                  className={`relative border-l border-gray-100 overflow-hidden ${
+                    onSlotClick ? "cursor-pointer" : ""
+                  }`}
                   style={{
                     backgroundImage:
                       "repeating-linear-gradient(to bottom, transparent 0, transparent 47px, #f3f4f6 47px, #f3f4f6 48px)",
                   }}
+                  onClick={(e) => handleGridClick(d, e)}
                 >
                   <CurrentTimeLine dayKey={key} />
+                  {/* Break blocks */}
+                  {(blocksByDay.get(key) || []).map((b) => {
+                    const s = b._s.isBefore(d.startOf("day"))
+                      ? d.startOf("day")
+                      : b._s;
+                    const e = b._e.isAfter(d.endOf("day"))
+                      ? d.endOf("day")
+                      : b._e;
+                    const top = blockTop(s);
+                    const height = Math.max(
+                      ((e.valueOf() - s.valueOf()) / 3600000) * HOUR_HEIGHT,
+                      18,
+                    );
+                    return (
+                      <div
+                        key={b._id}
+                        title={`${b.notes || t("break")} — ${t("click_to_delete")}`}
+                        onClick={(e) => handleBlockClick(b, e)}
+                        className="absolute left-0 right-0 rounded-sm cursor-pointer hover:brightness-95"
+                        style={{
+                          top,
+                          height,
+                          background:
+                            "repeating-linear-gradient(45deg, #e5e7eb, #e5e7eb 6px, #f3f4f6 6px, #f3f4f6 12px)",
+                          borderTop: "1px dashed #9ca3af",
+                          borderBottom: "1px dashed #9ca3af",
+                        }}
+                      />
+                    );
+                  })}
                   {dayAppts.map((appt) => {
                     const start = appointmentStart(appt);
                     if (!start) return null;

@@ -24,6 +24,12 @@ export const updateClinicAppointmentStatus = async (appointmentId, updateData) =
   return response.data;
 };
 
+// Reschedule a clinic appointment (clinic owner / assigned PT / admin)
+export const rescheduleClinicAppointment = async (appointmentId, data) => {
+  const response = await API.patch(`/clinic-appointments/${appointmentId}/reschedule`, data);
+  return response.data;
+};
+
 // Get PTs available for assignment at a clinic
 export const getClinicPTsForAssignment = async (clinicId) => {
   const response = await API.get(`/clinic-appointments/clinic/${clinicId}/pts-for-assignment`);

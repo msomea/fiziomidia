@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 import { fetchAppointments } from "../../api/appointments";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
-import { Loader2, X, CalendarDays, List } from "lucide-react";
+import { Loader2, X, CalendarDays, List, Plus } from "lucide-react";
 import AppointmentCalendar from "../../components/appointments/AppointmentCalendar";
+import { appointmentStart } from "../../components/appointments/calendarUtils";
+import ScheduleActionModal from "../../components/appointments/ScheduleActionModal";
+import { getAvailabilityBlocks } from "../../api/availabilityBlocks";
 
 export default function PTAppointmentsPage() {
   const { user } = useAuth();
@@ -16,6 +18,9 @@ export default function PTAppointmentsPage() {
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState("calendar");
+  const [blocks, setBlocks] = useState([]);
+  const [actionSlot, setActionSlot] = useState(null); // {date, time} | null
+  const [showActionModal, setShowActionModal] = useState(false);
 
   const loadAppointments = async () => {
     try {
@@ -28,9 +33,31 @@ export default function PTAppointmentsPage() {
     }
   };
 
+  const loadBlocks = async () => {
+    try {
+      const data = await getAvailabilityBlocks();
+      setBlocks(data.blocks || []);
+    } catch {
+      // breaks are optional — don't block the page
+    }
+  };
+
   useEffect(() => {
     if (!user?._id) return;
     loadAppointments();
+    loadBlocks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, user?._id]);
+
+  // Refetch when the user returns to the tab so reschedules/breaks show up
+  useEffect(() => {
+    if (!user?._id) return;
+    const onFocus = () => {
+      loadAppointments();
+      loadBlocks();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, user?._id]);
 
@@ -109,16 +136,34 @@ export default function PTAppointmentsPage() {
       </div>
 
       {view === "calendar" ? (
-        <AppointmentCalendar
-          appointments={filteredAppointments}
-          mode="pt"
-          onChanged={loadAppointments}
-          detailPathFor={(appt) =>
-            appt.clinic && !appt.pt
-              ? `/pt/clinic-appointments/${appt._id}`
-              : `/pt/appointments/${appt._id}`
-          }
-        />
+        <>
+          <div className="flex justify-end mb-2">
+            <button
+              onClick={() => setShowActionModal(true)}
+              className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-full bg-caribbean text-white hover:bg-tufts"
+            >
+              <Plus size={14} /> {t("new_appointment")}
+            </button>
+          </div>
+          <AppointmentCalendar
+            appointments={filteredAppointments}
+            blocks={blocks}
+            mode="pt"
+            onChanged={() => {
+              loadAppointments();
+              loadBlocks();
+            }}
+            onSlotClick={(date, time) => {
+              setActionSlot({ date, time });
+              setShowActionModal(true);
+            }}
+            detailPathFor={(appt) =>
+              appt.clinic && !appt.pt
+                ? `/pt/clinic-appointments/${appt._id}`
+                : `/pt/appointments/${appt._id}`
+            }
+          />
+        </>
       ) : (
       <>
       {/* 🟢 MOBILE VIEW (Cards) */}
@@ -130,7 +175,7 @@ export default function PTAppointmentsPage() {
           >
             <div className="flex justify-between items-center">
               <p className="font-semibold text-caribbean">
-                {appt.requester?.fullName}
+                {appt.patientDetails?.fullName || appt.requester?.fullName}
               </p>
               <span className="text-xs bg-alice px-2 py-1 rounded">
                 {t(`status_${appt.status?.toLowerCase()}`)}
@@ -138,7 +183,7 @@ export default function PTAppointmentsPage() {
             </div>
 
             <p className="text-sm text-gray-500 mt-1">
-              {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format("DD MMM YYYY HH:mm")}
+              {appointmentStart(appt)?.format("DD MMM YYYY HH:mm") || "—"}
             </p>
 
             <p className="text-sm text-gray-600 mt-1">
@@ -173,11 +218,9 @@ export default function PTAppointmentsPage() {
           <tbody>
             {filteredAppointments.map((appt) => (
               <tr key={appt._id} className="text-tufts">
-                <td>{appt.requester?.fullName}</td>
+                <td>{appt.patientDetails?.fullName || appt.requester?.fullName}</td>
                 <td>
-                  {dayjs(appt.scheduledAt || `${appt.scheduledDate}T${appt.scheduledTime}`).format(
-                    "DD/MM/YYYY HH:mm"
-                  )}
+                  {appointmentStart(appt)?.format("DD/MM/YYYY HH:mm") || "—"}
                 </td>
                 <td>{appt.clinic?.name}</td>
                 <td>
@@ -199,6 +242,21 @@ export default function PTAppointmentsPage() {
         </table>
       </div>
       </>
+      )}
+
+      {showActionModal && (
+        <ScheduleActionModal
+          initialDate={actionSlot?.date}
+          initialTime={actionSlot?.time}
+          onClose={() => {
+            setShowActionModal(false);
+            setActionSlot(null);
+          }}
+          onCreated={() => {
+            loadAppointments();
+            loadBlocks();
+          }}
+        />
       )}
     </div>
   );
