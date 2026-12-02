@@ -72,7 +72,8 @@ export const generateReport = async () => {
 
   const [
     newUsers,
-    pendingPT,
+    pendingPTLicenses,
+    pendingClinicJoinRequests,
     newClinics,
     newPosts,
     newComments,
@@ -85,6 +86,14 @@ export const generateReport = async () => {
     flaggedLogs,
   ] = await Promise.all([
     User.countDocuments({ createdAt: { $gte: since } }),
+    // PT license verifications — what admins actually action in the dashboard
+    User.countDocuments({
+      role: "physiotherapist",
+      "ptProfile.licenses": {
+        $elemMatch: { verificationStatus: "pending" },
+      },
+    }),
+    // Clinic→PT join requests awaiting the PT's response (not admin-actionable)
     PTRequest.countDocuments({ status: "pending" }),
     Clinic.countDocuments({ createdAt: { $gte: since } }),
     Post.countDocuments({ createdAt: { $gte: since } }),
@@ -113,7 +122,8 @@ export const generateReport = async () => {
   const stats = {
     period: periodLabel,
     newUserRegistrations: newUsers,
-    pendingPhysiotherapistApplications: pendingPT,
+    pendingPTLicenseVerifications: pendingPTLicenses,
+    pendingClinicJoinRequestsAwaitingPT: pendingClinicJoinRequests,
     newClinics,
     newForumPosts: newPosts,
     newForumComments: newComments,
@@ -127,9 +137,9 @@ export const generateReport = async () => {
 
   // Rule-based anomaly flags — deterministic, stored for human review
   const anomalies = [];
-  if (pendingPT > THRESHOLDS.pendingPTRequests)
+  if (pendingPTLicenses > THRESHOLDS.pendingPTRequests)
     anomalies.push(
-      `${pendingPT} pending PT applications (threshold ${THRESHOLDS.pendingPTRequests})`,
+      `${pendingPTLicenses} PT license verifications pending (threshold ${THRESHOLDS.pendingPTRequests})`,
     );
   if (pendingReports > THRESHOLDS.pendingCopyrightReports)
     anomalies.push(
@@ -153,7 +163,7 @@ Rule-based anomaly flags already detected: ${anomalies.length ? anomalies.join("
 Write a concise admin report (max 300 words):
 1. State the reporting period clearly (the "period" field above)
 2. Summary of activity
-3. Items needing attention (pending PT applications, copyright reports, AI drafts awaiting review, expiring promotions)
+3. Items needing attention (pending PT license verifications, copyright reports, AI drafts awaiting review, expiring promotions)
 4. Comment on the flagged anomalies — are they genuinely concerning or within normal range?
 Use the exact numbers provided; do not invent counts.
 IMPORTANT: Output PLAIN TEXT only — no markdown. Never use **bold**, *italic*, # headers, bullet symbols like • or -, or [links](url). Use simple sentences and numbered lists like "1." if needed.`;
