@@ -76,7 +76,7 @@ export const generateReport = async () => {
     newClinics,
     newPosts,
     newComments,
-    appointmentsToday,
+    appointmentsInWindow,
     pendingReports,
     expiringClinicPromos,
     expiringPTPromos,
