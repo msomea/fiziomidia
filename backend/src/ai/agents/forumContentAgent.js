@@ -111,10 +111,16 @@ MWILI:
   // One automatic retry on transient failures — generation is slow but valuable
   if (
     !result.ok &&
-    ["AI_TIMEOUT", "AI_EMPTY_RESPONSE", "AI_NETWORK_ERROR"].includes(
-      result.code,
-    )
+    [
+      "AI_TIMEOUT",
+      "AI_EMPTY_RESPONSE",
+      "AI_NETWORK_ERROR",
+      "AI_HTTP_503",
+    ].includes(result.code)
   ) {
+    // 503 = model overloaded — brief backoff before retrying
+    if (result.code === "AI_HTTP_503")
+      await new Promise((r) => setTimeout(r, 5000));
     result = await runOnce();
   }
 
