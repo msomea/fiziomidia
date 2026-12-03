@@ -17,6 +17,7 @@ export const AGENTS = ["physiotherapy", "forumContent", "virtualAdmin"];
  * @param {Object} [opts]
  * @param {number} [opts.maxOutputTokens]
  * @param {number} [opts.temperature]
+ * @param {number} [opts.timeoutMs] - per-request provider timeout
  * @param {boolean} [opts.skipQuota] - internal jobs may bypass per-request quota (still capped daily)
  * @returns {Promise<{ok:boolean, text?:string, model?:string, promptTokens?:number, completionTokens?:number, error?:string, code?:string, quota?:Object}>}
  */
@@ -52,6 +53,7 @@ export const runAgent = async (agentName, prompt, opts = {}) => {
       systemPrompt: agentCfg.systemPrompt || null,
       maxOutputTokens: opts.maxOutputTokens ?? 1024,
       temperature: opts.temperature ?? 0.7,
+      timeoutMs: opts.timeoutMs,
     });
     return { ok: true, ...result, quota };
   } catch (err) {

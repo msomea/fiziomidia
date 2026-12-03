@@ -11,6 +11,7 @@ const REQUEST_TIMEOUT_MS = 60_000;
  * @param {string} [params.systemPrompt] - system instruction
  * @param {number} [params.maxOutputTokens=1024]
  * @param {number} [params.temperature=0.7]
+ * @param {number} [params.timeoutMs=60000] - abort after this long
  * @returns {Promise<{text:string, model:string, promptTokens:number|null, completionTokens:number|null}>}
  */
 export const generateContent = async ({
@@ -19,6 +20,7 @@ export const generateContent = async ({
   systemPrompt = null,
   maxOutputTokens = 1024,
   temperature = 0.7,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 }) => {
   if (!config.gemini.apiKey) {
     const err = new Error("Gemini API key not configured");
@@ -43,7 +45,7 @@ export const generateContent = async ({
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   let res;
   try {
@@ -72,11 +74,9 @@ export const generateContent = async ({
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    const msg =
-      data?.error?.message || `Gemini API error (HTTP ${res.status})`;
+    const msg = data?.error?.message || `Gemini API error (HTTP ${res.status})`;
     const err = new Error(msg);
-    err.code =
-      res.status === 429 ? "AI_RATE_LIMITED" : `AI_HTTP_${res.status}`;
+    err.code = res.status === 429 ? "AI_RATE_LIMITED" : `AI_HTTP_${res.status}`;
     err.status = res.status;
     throw err;
   }

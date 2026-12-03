@@ -100,8 +100,11 @@ MWILI:
 
   const runOnce = () =>
     runAgent("forumContent", prompt, {
-      maxOutputTokens: 10000,
+      // 400-600 word post needs ~2-3k tokens; 10k invited runaway output
+      // and 60s+ generations that hit the provider timeout.
+      maxOutputTokens: 4000,
       temperature: 0.8,
+      timeoutMs: 120_000,
     });
 
   let result = await runOnce();
