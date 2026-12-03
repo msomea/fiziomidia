@@ -64,7 +64,10 @@ export const generateContent = async ({
       e.code = "AI_TIMEOUT";
       throw e;
     }
-    const e = new Error(`Gemini network error: ${err.message}`);
+    const cause = err.cause?.code || err.cause?.message || "";
+    const e = new Error(
+      `Gemini network error: ${err.message}${cause ? ` (${cause})` : ""}`,
+    );
     e.code = "AI_NETWORK_ERROR";
     throw e;
   } finally {

@@ -108,10 +108,12 @@ MWILI:
     });
 
   let result = await runOnce();
-  // One automatic retry on timeout/empty — generation is slow but valuable
+  // One automatic retry on transient failures — generation is slow but valuable
   if (
     !result.ok &&
-    (result.code === "AI_TIMEOUT" || result.code === "AI_EMPTY_RESPONSE")
+    ["AI_TIMEOUT", "AI_EMPTY_RESPONSE", "AI_NETWORK_ERROR"].includes(
+      result.code,
+    )
   ) {
     result = await runOnce();
   }
