@@ -36,6 +36,12 @@ const DOC_TYPES = [
   "policy",
 ];
 
+// Free-tier Gemini models available on this API key
+const MODEL_OPTIONS = [
+  { value: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
+  { value: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite" },
+];
+
 const EMPTY_FORM = {
   documentId: "",
   title: "",
@@ -78,6 +84,7 @@ export default function AiManagementSection() {
   const [reportTime, setReportTime] = useState("07:00");
   const [savingReport, setSavingReport] = useState(false);
   const [togglingAgent, setTogglingAgent] = useState(null);
+  const [savingModel, setSavingModel] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -178,6 +185,19 @@ export default function AiManagementSection() {
     }
   };
 
+  const saveAgentModel = async (name, model) => {
+    setSavingModel(name);
+    try {
+      await updateAIConfig({ agents: [{ name, model }] });
+      toast.success(t("ai_model_saved"));
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Update failed");
+    } finally {
+      setSavingModel(null);
+    }
+  };
+
   const toggleAgent = async (name, enabled) => {
     setTogglingAgent(name);
     try {
@@ -225,7 +245,22 @@ export default function AiManagementSection() {
                 {name.replace(/-/g, " ")}
               </p>
               <p className="text-[11px] text-gray-500">
-                {t("ai_model")}: {a.model}
+                {t("ai_model")}:{" "}
+                <select
+                  className="select select-bordered select-xs ml-1"
+                  value={MODEL_OPTIONS.some((m) => m.value === a.model) ? a.model : ""}
+                  disabled={savingModel === name}
+                  onChange={(e) => saveAgentModel(name, e.target.value)}
+                >
+                  {!MODEL_OPTIONS.some((m) => m.value === a.model) && (
+                    <option value="">{a.model || "—"}</option>
+                  )}
+                  {MODEL_OPTIONS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
               </p>
               <p className="text-[11px] text-gray-500">
                 {t("ai_requests_today")}: {a.used ?? 0}/{a.cap ?? "—"}

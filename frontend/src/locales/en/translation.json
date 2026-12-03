@@ -1418,6 +1418,7 @@
   "ai_report_schedule_title": "Daily report schedule",
   "ai_report_schedule_hint": "Virtual Administrator generates a platform activity report and emails it to the review addresses above.",
   "ai_agent_toggled": "Agent updated",
+  "ai_model_saved": "Model updated",
   "ai_schedule_saved": "Schedule saved",
   "ai_schedule_restart_note": "Restart the backend server for the new schedule to take effect",
   "ai_schedule_hint": "Generates one draft per forum subcategory per run, then emails admins for review. Nothing is published without approval.",
