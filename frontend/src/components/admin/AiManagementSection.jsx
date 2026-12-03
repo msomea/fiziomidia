@@ -36,11 +36,17 @@ const DOC_TYPES = [
   "policy",
 ];
 
-// Free-tier Gemini models available on this API key
-const MODEL_OPTIONS = [
+// Free-tier Gemini models available on this API key.
+// forumContent writes long-form posts — lite is too weak/slow for it,
+// so it only gets the full Flash model.
+const MODEL_OPTIONS_ALL = [
   { value: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
   { value: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite" },
 ];
+const modelOptionsFor = (name) =>
+  name === "forumContent"
+    ? MODEL_OPTIONS_ALL.filter((m) => m.value === "gemini-3.6-flash")
+    : MODEL_OPTIONS_ALL;
 
 const EMPTY_FORM = {
   documentId: "",
@@ -239,7 +245,9 @@ export default function AiManagementSection() {
         <SectionSkeleton count={1} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4">
-          {Object.entries(agents).map(([name, a]) => (
+          {Object.entries(agents).map(([name, a]) => {
+            const modelOptions = modelOptionsFor(name);
+            return (
             <div key={name} className="bg-alice rounded-lg p-3">
               <p className="text-xs font-semibold text-caribbean capitalize">
                 {name.replace(/-/g, " ")}
@@ -248,14 +256,14 @@ export default function AiManagementSection() {
                 {t("ai_model")}:{" "}
                 <select
                   className="select select-bordered select-xs ml-1"
-                  value={MODEL_OPTIONS.some((m) => m.value === a.model) ? a.model : ""}
+                  value={modelOptions.some((m) => m.value === a.model) ? a.model : ""}
                   disabled={savingModel === name}
                   onChange={(e) => saveAgentModel(name, e.target.value)}
                 >
-                  {!MODEL_OPTIONS.some((m) => m.value === a.model) && (
+                  {!modelOptions.some((m) => m.value === a.model) && (
                     <option value="">{a.model || "—"}</option>
                   )}
-                  {MODEL_OPTIONS.map((m) => (
+                  {modelOptions.map((m) => (
                     <option key={m.value} value={m.value}>
                       {m.label}
                     </option>
@@ -276,7 +284,8 @@ export default function AiManagementSection() {
                 {a.enabled ? t("ai_enabled") : t("ai_disabled")}
               </label>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
