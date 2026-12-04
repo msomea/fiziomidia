@@ -14,6 +14,74 @@ this module works on plain text/markdown.
 const CHUNK_SIZE = 1200; // chars
 const CHUNK_OVERLAP = 150; // chars
 
+/*
+Front/back-matter removal — PDF extraction preserves page markers
+("\n\n\f\nPage N\n\n"), so we can drop whole noise pages (licence,
+credits, contents, references) before chunking. Pages that don't match
+are kept verbatim.
+*/
+const LICENCE_RE =
+  /(creative commons|all rights reserved|licensed under|licence:|license:|©\s*\d{4}|copyright\s+©|isbn\s*[:\d-])/i;
+const TOC_HEADING_RE =
+  /^\s*(contents|table of contents|foreword|preface|acknowledg(e)?ments|abbreviations|list of (figures|tables|boxes))\b/im;
+const REFERENCES_HEADING_RE =
+  /^\s*(references|bibliography|further reading|selected readings|endnotes)\b/im;
+const TOC_DOT_LEADER_RE = /\.{4,}|…{2,}|\.{2,}\s*\d+\s*$/;
+// Citations: "Author A. Title. Journal, 2020." style lines
+const CITATION_RE = /\b(19|20)\d{2}[a-z]?\.?\s*$|doi\s*[:/]|https?:\/\/\S+/i;
+
+const pageLooksLikeList = (page) => {
+  const lines = page.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 3) return false;
+  const shortLines = lines.filter((l) => l.length < 80).length;
+  const dotLeaderLines = lines.filter((l) => TOC_DOT_LEADER_RE.test(l)).length;
+  return dotLeaderLines >= 2 || shortLines / lines.length > 0.8;
+};
+
+const isNoisePage = (page) => {
+  // Licence/credits pages are short and boilerplate-heavy
+  if (LICENCE_RE.test(page) && page.length < 4000) return true;
+  // TOC / front matter: heading + list-like layout
+  if (TOC_HEADING_RE.test(page) && pageLooksLikeList(page)) return true;
+  // References: heading + citation-dense lines
+  if (REFERENCES_HEADING_RE.test(page)) {
+    const lines = page.split("\n").filter((l) => l.trim());
+    const citationLines = lines.filter((l) => CITATION_RE.test(l)).length;
+    if (citationLines / Math.max(lines.length, 1) > 0.3) return true;
+    if (pageLooksLikeList(page)) return true;
+  }
+  return false;
+};
+
+/**
+ * Remove noise pages (licence, contents, references) from extracted text.
+ * Page markers inserted by extractTextFromBuffer are preserved for kept
+ * pages so chunk page numbers stay accurate-ish (they reflect kept order).
+ */
+export const cleanKnowledgeText = (text) => {
+  if (!text) return text;
+  // Split keeping the "Page N" markers: [pre, marker+page, marker+page, ...]
+  const parts = text.split(/(\n\n\f\nPage \d+\n\n)/);
+  if (parts.length <= 1) {
+    // No page markers (plain txt/md) — fall back to whole-text check
+    return isNoisePage(text) ? "" : text;
+  }
+  // parts alternates: [preamble, marker1, page1, marker2, page2, ...]
+  // — each marker precedes the page content it labels.
+  const kept = [];
+  for (let i = 0; i < parts.length; i++) {
+    const isMarker = /^\n\n\f\nPage \d+\n\n$/.test(parts[i]);
+    if (isMarker) {
+      const page = parts[i + 1] || "";
+      if (!isNoisePage(page)) kept.push(parts[i] + page);
+      i++; // consume the page content
+    } else if (parts[i].trim()) {
+      kept.push(parts[i]); // preamble before the first marker
+    }
+  }
+  return kept.join("").trim();
+};
+
 /**
  * Split text into overlapping chunks on paragraph/sentence boundaries.
  * Tracks approximate page numbers when the text contains form feeds (\f)
@@ -101,7 +169,8 @@ export const ingestDocument = async ({
   fileRef = null,
   status = "discovered",
 }) => {
-  const chunks = chunkText(text);
+  const cleaned = cleanKnowledgeText(text);
+  const chunks = chunkText(cleaned);
   if (chunks.length === 0) {
     throw new Error("No content to ingest — text is empty");
   }
