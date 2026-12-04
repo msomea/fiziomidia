@@ -16,6 +16,9 @@ const aiGeneratedContentSchema = new mongoose.Schema(
     // Content payload
     title: { type: String, required: true },
     body: { type: String, required: true },
+    // Normalized topic label assigned by the agent (e.g. "maumivu ya shingo")
+    // used for one-post-per-topic-per-day dedupe
+    topic: { type: String, default: null },
     language: { type: String, enum: ["en", "sw"], default: "sw" },
     // Sources the agent claims to have used (must be verified by admin)
     references: [
@@ -64,6 +67,7 @@ const aiGeneratedContentSchema = new mongoose.Schema(
 aiGeneratedContentSchema.index({ status: 1, createdAt: -1 });
 aiGeneratedContentSchema.index({ forumSub: 1, status: 1 });
 aiGeneratedContentSchema.index({ agent: 1, createdAt: -1 });
+aiGeneratedContentSchema.index({ agent: 1, topic: 1, createdAt: -1 });
 
 const AIGeneratedContent = mongoose.model(
   "AIGeneratedContent",

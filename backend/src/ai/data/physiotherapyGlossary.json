@@ -1,0 +1,984 @@
+[
+  {
+    "en": "physiotherapy",
+    "sw": "Fiziotherapia",
+    "category": "profession",
+    "strict": true
+  },
+  {
+    "en": "physiotherapist",
+    "sw": "Mfiziotherapia",
+    "category": "profession",
+    "strict": true
+  },
+  {
+    "en": "physiotherapists",
+    "sw": "Wafiziotherapia",
+    "category": "profession",
+    "strict": true
+  },
+  {
+    "en": "spinal cord",
+    "sw": "Uti wa mgongo",
+    "category": "anatomy",
+    "strict": true
+  },
+  {
+    "en": "rehabilitation",
+    "sw": "Utengamao",
+    "category": "treatment"
+  },
+  {
+    "en": "exercise therapy",
+    "sw": "Tiba ya mazoezi",
+    "category": "treatment"
+  },
+  {
+    "en": "strengthening exercises",
+    "sw": "Mazoezi ya kuimarisha misuli",
+    "category": "treatment"
+  },
+  {
+    "en": "stretching",
+    "sw": "Kunyoosha misuli",
+    "category": "treatment"
+  },
+  {
+    "en": "range of motion exercises",
+    "sw": "Mazoezi ya kuongeza au kudumisha mwendo wa viungo",
+    "category": "treatment"
+  },
+  {
+    "en": "balance training",
+    "sw": "Mafunzo ya usawa wa mwili",
+    "category": "treatment"
+  },
+  {
+    "en": "gait training",
+    "sw": "Mafunzo ya kutembea",
+    "category": "treatment"
+  },
+  {
+    "en": "manual therapy",
+    "sw": "Tiba ya mikono",
+    "category": "treatment"
+  },
+  {
+    "en": "massage",
+    "sw": "Masaji",
+    "category": "treatment"
+  },
+  {
+    "en": "joint mobilization",
+    "sw": "Kusogeza viungo",
+    "category": "treatment"
+  },
+  {
+    "en": "manipulation",
+    "sw": "Mbinu ya kusogeza kiungo kwa msukumo maalumu wa kitaalamu",
+    "category": "treatment"
+  },
+  {
+    "en": "ultrasound therapy",
+    "sw": "Tiba ya ultrasound",
+    "category": "treatment"
+  },
+  {
+    "en": "electrotherapy",
+    "sw": "Tiba ya umeme",
+    "category": "treatment"
+  },
+  {
+    "en": "TENS",
+    "sw": "Tiba ya umeme wa TENS",
+    "category": "treatment"
+  },
+  {
+    "en": "heat therapy",
+    "sw": "Tiba ya joto",
+    "category": "treatment"
+  },
+  {
+    "en": "cold therapy",
+    "sw": "Tiba ya baridi",
+    "category": "treatment"
+  },
+  {
+    "en": "cryotherapy",
+    "sw": "Tiba ya baridi kali",
+    "category": "treatment"
+  },
+  {
+    "en": "hydrotherapy",
+    "sw": "Tiba ya maji",
+    "category": "treatment"
+  },
+  {
+    "en": "traction",
+    "sw": "Tiba ya kuvuta sehemu ya mwili kwa njia maalumu",
+    "category": "treatment"
+  },
+  {
+    "en": "bracing",
+    "sw": "Kuvaa kifaa cha kuzuia kiungo",
+    "category": "treatment"
+  },
+  {
+    "en": "taping",
+    "sw": "Kubandika tepi ya matibabu",
+    "category": "treatment"
+  },
+  {
+    "en": "posture correction",
+    "sw": "Marekebisho ya mkao wa mwili",
+    "category": "treatment"
+  },
+  {
+    "en": "ergonomic advice",
+    "sw": "Ushauri wa ergonomics",
+    "category": "treatment"
+  },
+  {
+    "en": "patient education",
+    "sw": "Elimu ya wagonjwa",
+    "category": "treatment"
+  },
+  {
+    "en": "pain management",
+    "sw": "Udhibiti wa maumivu",
+    "category": "treatment"
+  },
+  {
+    "en": "occupational therapy",
+    "sw": "Tiba ya shughuli za kila siku",
+    "category": "treatment"
+  },
+  {
+    "en": "speech therapy",
+    "sw": "Tiba ya usemi na mawasiliano",
+    "category": "treatment"
+  },
+  {
+    "en": "surgery",
+    "sw": "Upasuaji",
+    "category": "treatment"
+  },
+  {
+    "en": "medication",
+    "sw": "Dawa",
+    "category": "treatment"
+  },
+  {
+    "en": "injection",
+    "sw": "Sindano ya matibabu",
+    "category": "treatment"
+  },
+  {
+    "en": "corticosteroid injection",
+    "sw": "Sindano ya kortikosteroidi",
+    "category": "treatment"
+  },
+  {
+    "en": "acupuncture",
+    "sw": "Tiba ya kutumia sindano maalumu (acupuncture)",
+    "category": "treatment"
+  },
+  {
+    "en": "back pain",
+    "sw": "Maumivu ya mgongo",
+    "category": "condition"
+  },
+  {
+    "en": "lower back pain",
+    "sw": "Maumivu ya chini ya mgongo",
+    "category": "condition"
+  },
+  {
+    "en": "upper back pain",
+    "sw": "Maumivu ya juu ya mgongo",
+    "category": "condition"
+  },
+  {
+    "en": "neck pain",
+    "sw": "Maumivu ya shingo",
+    "category": "condition"
+  },
+  {
+    "en": "shoulder pain",
+    "sw": "Maumivu ya bega",
+    "category": "condition"
+  },
+  {
+    "en": "knee pain",
+    "sw": "Maumivu ya goti",
+    "category": "condition"
+  },
+  {
+    "en": "hip pain",
+    "sw": "Maumivu ya nyonga",
+    "category": "condition"
+  },
+  {
+    "en": "ankle pain",
+    "sw": "Maumivu ya kifundo cha mguu",
+    "category": "condition"
+  },
+  {
+    "en": "wrist pain",
+    "sw": "Maumivu ya kifundo cha mkono",
+    "category": "condition"
+  },
+  {
+    "en": "sciatica",
+    "sw": "Maumivu yanayosambaa kutoka mgongoni hadi mguuni kufuata neva ya siatiki",
+    "category": "condition"
+  },
+  {
+    "en": "slipped disc",
+    "sw": "Diski ya uti wa mgongo iliyochomoza au kuhama kutoka nafasi yake",
+    "category": "condition"
+  },
+  {
+    "en": "herniated disc",
+    "sw": "Diski ya uti wa mgongo iliyochomoza",
+    "category": "condition"
+  },
+  {
+    "en": "bulging disc",
+    "sw": "Diski ya uti wa mgongo iliyovimba na kuchomoza",
+    "category": "condition"
+  },
+  {
+    "en": "spinal stenosis",
+    "sw": "Kufinyana kwa mfereji wa uti wa mgongo",
+    "category": "condition"
+  },
+  {
+    "en": "arthritis",
+    "sw": "Baridi yabisi",
+    "category": "condition"
+  },
+  {
+    "en": "osteoarthritis",
+    "sw": "Baridi yabisi (uchakavu wa gegedu)",
+    "category": "condition"
+  },
+  {
+    "en": "rheumatoid arthritis",
+    "sw": "Baridi yabisi (ugonjwa wa kingamwili unaoshambulia viungo)",
+    "category": "condition"
+  },
+  {
+    "en": "osteoporosis",
+    "sw": "Udhaifu wa mifupa kutokana na kupungua kwa wingi na uimara wa mfupa",
+    "category": "condition"
+  },
+  {
+    "en": "fracture",
+    "sw": "Kuvunjika kwa mfupa",
+    "category": "condition"
+  },
+  {
+    "en": "stress fracture",
+    "sw": "Mpasuko mdogo wa mfupa unaotokana na msukumo unaojirudia",
+    "category": "condition"
+  },
+  {
+    "en": "sprain",
+    "sw": "Kuvutika au kuchanika kwa kano za kiungo",
+    "category": "condition"
+  },
+  {
+    "en": "strain",
+    "sw": "Kuvutika au kuchanika kwa misuli au kano",
+    "category": "condition"
+  },
+  {
+    "en": "muscle strain",
+    "sw": "Kuvutika au kuchanika kwa msuli",
+    "category": "condition"
+  },
+  {
+    "en": "dislocation",
+    "sw": "Kutoka kwa mfupa kwenye nafasi yake ya kawaida kwenye kiungo",
+    "category": "condition"
+  },
+  {
+    "en": "tendinitis",
+    "sw": "Kuvimba kwa kano",
+    "category": "condition"
+  },
+  {
+    "en": "bursitis",
+    "sw": "Kuvimba kwa mfuko mdogo wenye majimaji unaopunguza msuguano karibu na kiungo",
+    "category": "condition"
+  },
+  {
+    "en": "fibromyalgia",
+    "sw": "Fibromialjia (hali ya maumivu sugu yanayoenea mwilini)",
+    "category": "condition"
+  },
+  {
+    "en": "scoliosis",
+    "sw": "Mkengeuko wa uti wa mgongo kuelekea upande mmoja",
+    "category": "condition"
+  },
+  {
+    "en": "kyphosis",
+    "sw": "Kuongezeka kwa mkunjo wa mgongo kuelekea nyuma katika sehemu ya kifua",
+    "category": "condition"
+  },
+  {
+    "en": "lordosis",
+    "sw": "Kuongezeka kwa mkunjo wa ndani wa mgongo katika sehemu ya shingo au kiuno",
+    "category": "condition"
+  },
+  {
+    "en": "whiplash",
+    "sw": "Jeraha la shingo linalotokana na kichwa kusukumwa ghafla mbele na nyuma",
+    "category": "condition"
+  },
+  {
+    "en": "tennis elbow",
+    "sw": "Maumivu ya upande wa nje wa kiwiko (tennis elbow)",
+    "category": "condition"
+  },
+  {
+    "en": "golfer's elbow",
+    "sw": "Maumivu ya upande wa ndani wa kiwiko (golfer's elbow)",
+    "category": "condition"
+  },
+  {
+    "en": "carpal tunnel syndrome",
+    "sw": "Tatizo la kubanwa kwa neva ya kati kwenye kifundo cha mkono",
+    "category": "condition"
+  },
+  {
+    "en": "plantar fasciitis",
+    "sw": "Maumivu yanayohusiana na muwasho au mabadiliko ya tishu pana iliyo chini ya unyayo",
+    "category": "condition"
+  },
+  {
+    "en": "shin splints",
+    "sw": "Maumivu ya mtindi wa mguu",
+    "category": "condition"
+  },
+  {
+    "en": "meniscus tear",
+    "sw": "Kuchanika kwa meniski ya goti",
+    "category": "condition"
+  },
+  {
+    "en": "ligament tear",
+    "sw": "Kuchanika kwa ligamenti (mshipi unaounganisha mifupa)",
+    "category": "condition"
+  },
+  {
+    "en": "rotator cuff injury",
+    "sw": "Jeraha la misuli ya bega",
+    "category": "condition"
+  },
+  {
+    "en": "frozen shoulder",
+    "sw": "Kukakamaa na kupungua kwa mwendo wa bega (frozen shoulder)",
+    "category": "condition"
+  },
+  {
+    "en": "stroke",
+    "sw": "Kiharusi",
+    "category": "condition"
+  },
+  {
+    "en": "paralysis",
+    "sw": "Kupooza",
+    "category": "condition"
+  },
+  {
+    "en": "cerebral palsy",
+    "sw": "Mtindio wa ubongo (hali inayoathiri mwendo na mkao kutokana na hitilafu ya ukuaji wa ubongo)",
+    "category": "condition",
+    "strict": true
+  },
+  {
+    "en": "multiple sclerosis",
+    "sw": "Multiple sclerosis (ugonjwa unaoathiri mfumo mkuu wa fahamu)",
+    "category": "condition"
+  },
+  {
+    "en": "parkinson's disease",
+    "sw": "Ugonjwa wa Parkinson",
+    "category": "condition"
+  },
+  {
+    "en": "amputation",
+    "sw": "Kukatwa kwa sehemu ya kiungo cha mwili",
+    "category": "condition"
+  },
+  {
+    "en": "spine",
+    "sw": "Safu ya pingili za mgongo",
+    "category": "anatomy",
+    "strict": true
+  },
+  {
+    "en": "vertebra",
+    "sw": "Pingili ya uti wa mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "intervertebral disc",
+    "sw": "Diski iliyopo kati ya pingili za mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "spinal canal",
+    "sw": "Mfereji wa uti wa mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "brain",
+    "sw": "Ubongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "nerve",
+    "sw": "Neva (mshipa wa fahamu)",
+    "category": "anatomy"
+  },
+  {
+    "en": "sciatic nerve",
+    "sw": "Neva ya siatiki",
+    "category": "anatomy"
+  },
+  {
+    "en": "muscle",
+    "sw": "Msuli",
+    "category": "anatomy"
+  },
+  {
+    "en": "tendon",
+    "sw": "Mshipi wa misuli",
+    "category": "anatomy"
+  },
+  {
+    "en": "ligament",
+    "sw": "Kano (mshipi unaounganisha viungo)",
+    "category": "anatomy"
+  },
+  {
+    "en": "bone",
+    "sw": "Mfupa",
+    "category": "anatomy"
+  },
+  {
+    "en": "joint",
+    "sw": "Kiungo",
+    "category": "anatomy"
+  },
+  {
+    "en": "cartilage",
+    "sw": "Gegedu (tishu inayofunika ncha za mifupa kwenye baadhi ya viungo)",
+    "category": "anatomy",
+    "strict": true
+  },
+  {
+    "en": "synovial fluid",
+    "sw": "Majimaji ya ndani ya kiungo",
+    "category": "anatomy"
+  },
+  {
+    "en": "pelvis",
+    "sw": "Fupanyonga",
+    "category": "anatomy"
+  },
+  {
+    "en": "femur",
+    "sw": "Mfupa wa paja",
+    "category": "anatomy"
+  },
+  {
+    "en": "tibia",
+    "sw": "Mfupa mkubwa wa sehemu ya chini ya mguu",
+    "category": "anatomy"
+  },
+  {
+    "en": "fibula",
+    "sw": "Mfupa mdogo wa sehemu ya chini ya mguu",
+    "category": "anatomy"
+  },
+  {
+    "en": "humerus",
+    "sw": "Mfupa wa juu wa mkono",
+    "category": "anatomy"
+  },
+  {
+    "en": "radius",
+    "sw": "Mfupa wa upande wa kidole gumba kwenye paji la mkono",
+    "category": "anatomy"
+  },
+  {
+    "en": "ulna",
+    "sw": "Mfupa wa upande wa kidole kidogo kwenye paji la mkono",
+    "category": "anatomy"
+  },
+  {
+    "en": "scapula",
+    "sw": "Mfupa wa bega",
+    "category": "anatomy"
+  },
+  {
+    "en": "clavicle",
+    "sw": "Mfupa wa kola (mfupa unaounganisha kifua na bega)",
+    "category": "anatomy"
+  },
+  {
+    "en": "patella",
+    "sw": "Mfupa wa mbele ya goti",
+    "category": "anatomy"
+  },
+  {
+    "en": "Achilles tendon",
+    "sw": "Kano ya Achiles (kano nyuma ya kifundo cha mguu)",
+    "category": "anatomy"
+  },
+  {
+    "en": "plantar fascia",
+    "sw": "Tishu pana inayounganisha kisigino na sehemu ya mbele ya unyayo",
+    "category": "anatomy"
+  },
+  {
+    "en": "rotator cuff",
+    "sw": "Misuli ya kuzunguka bega",
+    "category": "anatomy"
+  },
+  {
+    "en": "bursa",
+    "sw": "Mfuko mdogo wenye majimaji unaopunguza msuguano karibu na kiungo",
+    "category": "anatomy"
+  },
+  {
+    "en": "meniscus",
+    "sw": "Meniski (gegudu maalumu ndani ya goti)",
+    "category": "anatomy"
+  },
+  {
+    "en": "cruciate ligament",
+    "sw": "Ligamenti za msalaba za goti",
+    "category": "anatomy"
+  },
+  {
+    "en": "cervical spine",
+    "sw": "Sehemu ya shingo ya safu ya pingili za mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "thoracic spine",
+    "sw": "Sehemu ya kifua ya safu ya pingili za mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "lumbar spine",
+    "sw": "Sehemu ya kiuno ya safu ya pingili za mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "sacrum",
+    "sw": "Mfupa wa sakramu (sehemu ya chini ya safu ya pingili za mgongo)",
+    "category": "anatomy"
+  },
+  {
+    "en": "coccyx",
+    "sw": "Mfupa wa mkia",
+    "category": "anatomy"
+  },
+  {
+    "en": "rib",
+    "sw": "Ubavu",
+    "category": "anatomy"
+  },
+  {
+    "en": "skull",
+    "sw": "Fuvu la kichwa",
+    "category": "anatomy"
+  },
+  {
+    "en": "shoulder",
+    "sw": "Bega",
+    "category": "anatomy"
+  },
+  {
+    "en": "elbow",
+    "sw": "Kiwiko",
+    "category": "anatomy"
+  },
+  {
+    "en": "wrist",
+    "sw": "Kifundo cha mkono",
+    "category": "anatomy"
+  },
+  {
+    "en": "hand",
+    "sw": "Mkono au kiganja (kutegemea muktadha)",
+    "category": "anatomy"
+  },
+  {
+    "en": "finger",
+    "sw": "Kidole cha mkono",
+    "category": "anatomy"
+  },
+  {
+    "en": "hip",
+    "sw": "Nyonga",
+    "category": "anatomy"
+  },
+  {
+    "en": "knee",
+    "sw": "Goti",
+    "category": "anatomy"
+  },
+  {
+    "en": "ankle",
+    "sw": "Kifundo cha mguu",
+    "category": "anatomy"
+  },
+  {
+    "en": "foot",
+    "sw": "Nyayo au mguu wa chini (kutegemea muktadha)",
+    "category": "anatomy"
+  },
+  {
+    "en": "toe",
+    "sw": "Kidole cha mguu",
+    "category": "anatomy"
+  },
+  {
+    "en": "neck",
+    "sw": "Shingo",
+    "category": "anatomy"
+  },
+  {
+    "en": "back",
+    "sw": "Mgongo",
+    "category": "anatomy"
+  },
+  {
+    "en": "chest",
+    "sw": "Kifua",
+    "category": "anatomy"
+  },
+  {
+    "en": "abdomen",
+    "sw": "Tumbo",
+    "category": "anatomy"
+  },
+  {
+    "en": "pain",
+    "sw": "Maumivu",
+    "category": "symptom"
+  },
+  {
+    "en": "swelling",
+    "sw": "Uvimbe",
+    "category": "symptom"
+  },
+  {
+    "en": "inflammation",
+    "sw": "Mwitikio wa uchochezi wa tishu mwilini",
+    "category": "symptom"
+  },
+  {
+    "en": "stiffness",
+    "sw": "Kukakamaa kwa kiungo au misuli",
+    "category": "symptom"
+  },
+  {
+    "en": "numbness",
+    "sw": "Ganzi",
+    "category": "symptom"
+  },
+  {
+    "en": "tingling",
+    "sw": "Hisia za kuchomachoma au kama sindano",
+    "category": "symptom"
+  },
+  {
+    "en": "weakness",
+    "sw": "Udhaifu",
+    "category": "symptom"
+  },
+  {
+    "en": "limited range of motion",
+    "sw": "Kupungua kwa kiwango cha mwendo wa kiungo",
+    "category": "symptom"
+  },
+  {
+    "en": "instability",
+    "sw": "Kutokuwa imara kwa kiungo",
+    "category": "symptom"
+  },
+  {
+    "en": "clicking",
+    "sw": "Kusikia mlio wa kubofya kutoka kwenye kiungo",
+    "category": "symptom"
+  },
+  {
+    "en": "grinding",
+    "sw": "Kuhisi au kusikia msuguano ndani ya kiungo",
+    "category": "symptom"
+  },
+  {
+    "en": "redness",
+    "sw": "Kuwa na wekundu",
+    "category": "symptom"
+  },
+  {
+    "en": "warmth",
+    "sw": "Kuongezeka kwa joto kwenye eneo husika",
+    "category": "symptom"
+  },
+  {
+    "en": "fever",
+    "sw": "Homa",
+    "category": "symptom"
+  },
+  {
+    "en": "fatigue",
+    "sw": "Uchovu",
+    "category": "symptom"
+  },
+  {
+    "en": "dizziness",
+    "sw": "Kizunguzungu",
+    "category": "symptom"
+  },
+  {
+    "en": "balance problems",
+    "sw": "Matatizo ya usawa wa mwili",
+    "category": "symptom"
+  },
+  {
+    "en": "coordination problems",
+    "sw": "Matatizo ya uratibu wa mwili",
+    "category": "symptom"
+  },
+  {
+    "en": "muscle spasms",
+    "sw": "Misuli kukaza bila hiari",
+    "category": "symptom"
+  },
+  {
+    "en": "cramping",
+    "sw": "Kukaza kwa misuli ghafla",
+    "category": "symptom"
+  },
+  {
+    "en": "bruising",
+    "sw": "Kutokea kwa alama za damu chini ya ngozi",
+    "category": "symptom"
+  },
+  {
+    "en": "deformity",
+    "sw": "Mabadiliko yasiyo ya kawaida ya umbo la sehemu ya mwili",
+    "category": "symptom"
+  },
+  {
+    "en": "locking",
+    "sw": "Kiungo kukwama na kushindwa kusogea kawaida",
+    "category": "symptom"
+  },
+  {
+    "en": "giving way",
+    "sw": "Kiungo kulegea ghafla au kushindwa kuhimili uzito",
+    "category": "symptom"
+  },
+  {
+    "en": "crutches",
+    "sw": "Magongo ya kutembelea",
+    "category": "equipment"
+  },
+  {
+    "en": "wheelchair",
+    "sw": "Kiti cha magurudumu",
+    "category": "equipment"
+  },
+  {
+    "en": "walker",
+    "sw": "Kifaa cha kutembelea chenye fremu ya kushikilia",
+    "category": "equipment"
+  },
+  {
+    "en": "cane",
+    "sw": "Fimbo ya kutembelea",
+    "category": "equipment"
+  },
+  {
+    "en": "brace",
+    "sw": "Kifaa saidizi cha kuimarisha au kuzuia mwendo wa kiungo",
+    "category": "equipment"
+  },
+  {
+    "en": "splint",
+    "sw": "Kifaa cha kuwekea kiungo kisisonge",
+    "category": "equipment"
+  },
+  {
+    "en": "orthosis",
+    "sw": "Kifaa saidizi cha kurekebisha, kuunga au kulinda sehemu ya mwili",
+    "category": "equipment"
+  },
+  {
+    "en": "prosthesis",
+    "sw": "Kiungo bandia",
+    "category": "equipment"
+  },
+  {
+    "en": "resistance band",
+    "sw": "Bendi ya mazoezi",
+    "category": "equipment"
+  },
+  {
+    "en": "exercise ball",
+    "sw": "Mpira wa mazoezi",
+    "category": "equipment"
+  },
+  {
+    "en": "foam roller",
+    "sw": "Rola ya povu ya mazoezi",
+    "category": "equipment"
+  },
+  {
+    "en": "treadmill",
+    "sw": "Mashine ya kutembelea au kukimbia sehemu moja",
+    "category": "equipment"
+  },
+  {
+    "en": "parallel bars",
+    "sw": "Reli mbili za kushikilia wakati wa mazoezi ya kusimama na kutembea",
+    "category": "equipment"
+  },
+  {
+    "en": "patient",
+    "sw": "Mgonjwa",
+    "category": "general"
+  },
+  {
+    "en": "caregiver",
+    "sw": "Mlezi",
+    "category": "general"
+  },
+  {
+    "en": "clinic",
+    "sw": "Kliniki",
+    "category": "general"
+  },
+  {
+    "en": "hospital",
+    "sw": "Hospitali",
+    "category": "general"
+  },
+  {
+    "en": "doctor",
+    "sw": "Daktari",
+    "category": "general"
+  },
+  {
+    "en": "nurse",
+    "sw": "Muuguzi",
+    "category": "general"
+  },
+  {
+    "en": "therapist",
+    "sw": "Mtaalamu wa tiba",
+    "category": "general"
+  },
+  {
+    "en": "diagnosis",
+    "sw": "Utambuzi wa ugonjwa au hali ya kiafya",
+    "category": "general"
+  },
+  {
+    "en": "treatment",
+    "sw": "Matibabu",
+    "category": "general"
+  },
+  {
+    "en": "recovery",
+    "sw": "Kupona",
+    "category": "general"
+  },
+  {
+    "en": "prevention",
+    "sw": "Kinga au hatua za kuzuia",
+    "category": "general"
+  },
+  {
+    "en": "prognosis",
+    "sw": "Makadirio ya mwenendo na matokeo yanayotarajiwa ya ugonjwa",
+    "category": "general"
+  },
+  {
+    "en": "symptoms",
+    "sw": "Dalili anazohisi au kuripoti mgonjwa",
+    "category": "general"
+  },
+  {
+    "en": "signs",
+    "sw": "Dalili zinazoonekana au kupimika",
+    "category": "general"
+  },
+  {
+    "en": "chronic",
+    "sw": "Sugu",
+    "category": "general"
+  },
+  {
+    "en": "acute",
+    "sw": "Ya ghafla au ya kipindi kifupi (kutegemea muktadha)",
+    "category": "general"
+  },
+  {
+    "en": "chronic pain",
+    "sw": "Maumivu sugu",
+    "category": "general"
+  },
+  {
+    "en": "healing",
+    "sw": "Mchakato wa kupona au kuungana kwa tishu",
+    "category": "general"
+  },
+  {
+    "en": "mobility",
+    "sw": "Uwezo wa kusogea na kufanya mwendo",
+    "category": "general"
+  },
+  {
+    "en": "independence",
+    "sw": "Uwezo wa kujitegemea",
+    "category": "general"
+  },
+  {
+    "en": "quality of life",
+    "sw": "Ubora wa maisha",
+    "category": "general"
+  },
+  {
+    "en": "disability",
+    "sw": "Ulemavu",
+    "category": "general"
+  },
+  {
+    "en": "impairment",
+    "sw": "Upungufu au hitilafu ya utendaji wa mwili",
+    "category": "general"
+  },
+  {
+    "en": "exercise",
+    "sw": "Mazoezi",
+    "category": "general"
+  },
+  {
+    "en": "posture",
+    "sw": "Mkao wa mwili",
+    "category": "general"
+  }
+]

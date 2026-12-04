@@ -7,6 +7,11 @@ import { getAgentConfig } from "../core/promptManager.js";
 import { classifyEmergency, getEscalationMessage } from "../knowledge/safetyRules.js";
 import { retrieveKnowledge, formatKnowledgeContext } from "../knowledge/retrieveKnowledge.js";
 import { stripPII } from "../knowledge/privacy.js";
+import {
+  getRelevantTerms,
+  formatTermsForPrompt,
+  enforceGlossary,
+} from "../services/glossaryService.js";
 
 /*
 Physiotherapy Assistant — Phase 1.
@@ -158,6 +163,16 @@ export const handleChat = async ({
   const termRule =
     "\n\nMandatory terminology: when responding in Kiswahili, always use 'Fiziotherapia' for physiotherapy, 'Mfiziotherapia' for physiotherapist, and 'Wafiziotherapia' for physiotherapists, 'uti wa Mgongo' for 'Spinal Cord' — never the English words or other spellings.";
 
+  // Glossary: pull only the terms relevant to this message — the full
+  // glossary is too large for every prompt. Kiswahili conversations only.
+  let glossarySection = "";
+  if (conversation.language === "sw") {
+    const relevantTerms = getRelevantTerms(message, 25);
+    if (relevantTerms.length) {
+      glossarySection = `\n\nUse these exact Kiswahili terms where relevant:\n${formatTermsForPrompt(relevantTerms)}`;
+    }
+  }
+
   const siteKnowledge = `
 
 You are Fizio AI, the official assistant of FizioMidia (fiziomidia.org), a platform connecting people in Tanzania with physiotherapists.
@@ -184,7 +199,7 @@ Answering rules:
 
   // PII strip applies to user content only — the static siteKnowledge
   // block must keep the real support email intact.
-  const prompt = `${rawPrompt}\n\n${langInstruction}${formatRule}${termRule}${siteKnowledge}${knowledgeBlock}`;
+  const prompt = `${rawPrompt}\n\n${langInstruction}${formatRule}${termRule}${glossarySection}${siteKnowledge}${knowledgeBlock}`;
 
   /* ---------- 4. Call model ---------- */
   const result = await runAgent("physiotherapy", prompt, {
@@ -212,10 +227,18 @@ Answering rules:
   // Persist assistant reply with retrieval sources.
   // Safety net: strip any residual markdown bold markers the model ignored.
   const cleanReply = result.text.replace(/\*\*(.+?)\*\*/g, "$1");
+  // Deterministic terminology enforcement for Kiswahili replies —
+  // English glossary terms are replaced with Kiswahili (parenthesized
+  // clarifications are preserved).
+  const enforced =
+    conversation.language === "sw"
+      ? enforceGlossary(cleanReply)
+      : { text: cleanReply, replacements: 0 };
+  const finalReply = enforced.text;
   const assistantMsg = await AIMessage.create({
     conversation: conversation._id,
     role: "assistant",
-    content: cleanReply,
+    content: finalReply,
     sources: sources.map((s) => ({
       documentId: s.documentId,
       chunkId: s.chunkId,
@@ -240,17 +263,20 @@ Answering rules:
     conversation: conversation._id,
     model: result.model,
     tokensUsed: (result.promptTokens || 0) + (result.completionTokens || 0),
-    details: { sourcesUsed: sources.length },
+    details: {
+      sourcesUsed: sources.length,
+      glossaryReplacements: enforced.replacements,
+    },
   });
 
   return {
     ok: true,
     conversationId: conversation._id,
     messageId: assistantMsg._id,
-    reply: cleanReply,
+    reply: finalReply,
     model: result.model,
     language: conversation.language,
     sources: sources.map((s) => ({ title: s.title, url: s.sourceUrl })),
     quota: result.quota,
   };
-};;;;;;;;;;
+};;;;;;;;;;;
