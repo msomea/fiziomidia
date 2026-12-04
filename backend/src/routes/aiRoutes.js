@@ -53,6 +53,7 @@ router.get("/knowledge", ai.listKnowledgeDocuments);
 router.post("/knowledge/ingest", ai.ingestKnowledgeDocument);
 router.post("/knowledge/upload", ai.uploadKnowledgeDocument);
 router.put("/knowledge/:id", ai.updateKnowledgeDocument);
+router.delete("/knowledge/:id", ai.deleteKnowledgeDocument);
 
 // Activity log
 router.get("/activity", ai.listActivity);

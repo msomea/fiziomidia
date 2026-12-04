@@ -5,6 +5,7 @@ import AIMessage from "../models/AIMessage.js";
 import AIGeneratedContent from "../models/AIGeneratedContent.js";
 import AIActivityLog from "../models/AIActivityLog.js";
 import AIKnowledgeDocument from "../models/AIKnowledgeDocument.js";
+import AIKnowledgeChunk from "../models/AIKnowledgeChunk.js";
 import Post from "../models/Post.js";
 import ForumSub from "../models/ForumSub.js";
 import { CacheService, CacheKeys } from "../utils/redis.js";
@@ -708,6 +709,28 @@ export const updateKnowledgeDocument = handle(async (req, res) => {
 
   res.json({ success: true, document: doc });
 });
+
+export const deleteKnowledgeDocument = handle(async (req, res) => {
+  const doc = await AIKnowledgeDocument.findById(req.params.id);
+  if (!doc)
+    return res
+      .status(404)
+      .json({ success: false, error: "Document not found" });
+
+  // Remove retrieval chunks first, then the document
+  await AIKnowledgeChunk.deleteMany({ document: doc._id });
+  await doc.deleteOne();
+
+  await AIActivityLog.create({
+    agent: "system",
+    action: "KNOWLEDGE_DOC_DELETED",
+    actor: req.user._id,
+    details: { documentId: doc.documentId, title: doc.title },
+  });
+
+  res.json({ success: true });
+});
+
 export const ingestKnowledgeDocument = handle(async (req, res) => {
   const { text, ...meta } = req.body || {};
   const required = [
