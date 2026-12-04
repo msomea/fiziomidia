@@ -25,7 +25,12 @@ const LICENCE_RE =
 const TOC_HEADING_RE =
   /^\s*(contents|table of contents|foreword|preface|acknowledg(e)?ments|abbreviations|list of (figures|tables|boxes))\b/im;
 const REFERENCES_HEADING_RE =
-  /^\s*(references|bibliography|further reading|selected readings|endnotes)\b/im;
+  /^\s*[\d.]*\s*(references|bibliography|further reading|selected readings|endnotes)\b/im;
+// Contributor lists / ethics declarations — never useful to the agent.
+// Unanchored: headings carry multi-level numbers ("18 1.3 Members of…")
+// and annex prefixes ("Annex 2. Summary of declarations of interest").
+const BACK_MATTER_RE =
+  /(members of the working groups?|declarations? of interest|disclosure of interest)/i;
 const TOC_DOT_LEADER_RE = /\.{4,}|…{2,}|\.{2,}\s*\d+\s*$/;
 // Citations: "Author A. Title. Journal, 2020." style lines
 const CITATION_RE = /\b(19|20)\d{2}[a-z]?\.?\s*$|doi\s*[:/]|https?:\/\/\S+/i;
@@ -39,8 +44,13 @@ const pageLooksLikeList = (page) => {
 };
 
 const isNoisePage = (page) => {
+  const text = page.trim();
+  // Near-empty pages (blanks, covers with just a logo) carry nothing
+  if (text.length < 60) return true;
   // Licence/credits pages are short and boilerplate-heavy
   if (LICENCE_RE.test(page) && page.length < 4000) return true;
+  // Contributor lists and conflict-of-interest declarations
+  if (BACK_MATTER_RE.test(page) && page.length < 8000) return true;
   // TOC / front matter: heading + list-like layout
   if (TOC_HEADING_RE.test(page) && pageLooksLikeList(page)) return true;
   // References: heading + citation-dense lines
@@ -51,7 +61,7 @@ const isNoisePage = (page) => {
     if (pageLooksLikeList(page)) return true;
   }
   return false;
-};
+};;;;
 
 /**
  * Remove noise pages (licence, contents, references) from extracted text.

@@ -25,8 +25,15 @@ export const extractTextFromBuffer = async (buffer, filename) => {
     const parser = new PDFParse({ data: new Uint8Array(buffer) });
     try {
       const result = await parser.getText();
-      // Preserve page boundaries so chunks can record page numbers
-      const pages = (result.text || "").split("\f");
+      const raw = result.text || "";
+      // Preserve page boundaries so chunks can record page numbers.
+      // Most PDFs emit \f between pages; some (e.g. WHO packages) only
+      // have "-- N of M --" running footers — split on those instead.
+      let pages = raw.split("\f");
+      if (pages.length <= 1) {
+        const markerParts = raw.split(/--\s*\d+\s+of\s+\d+\s*--/);
+        if (markerParts.length > 2) pages = markerParts;
+      }
       return pages
         .map((p, i) => `${pageMarker(i + 1)}${p}`)
         .join("")
