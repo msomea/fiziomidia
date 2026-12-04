@@ -116,7 +116,8 @@ export const chunkText = (text) => {
     }
   };
 
-  for (const block of blocks) {
+  for (const rawBlock of blocks) {
+    let block = rawBlock;
     // Detect page breaks from PDF extraction (form feed or "Page N" header)
     const pageMatch = block.match(/^\f|^Page\s+(\d+)/im);
     if (pageMatch) {
@@ -124,6 +125,13 @@ export const chunkText = (text) => {
       if (m) page = parseInt(m[1], 10);
       push();
       current = "";
+      // Strip the marker itself — a block that is ONLY a page marker
+      // ("Page 50", "\f") carries no content and must not become a chunk.
+      block = block
+        .replace(/^\f+/gim, "")
+        .replace(/^Page\s+\d+\s*$/gim, "")
+        .trim();
+      if (!block) continue;
     }
 
     if ((current + "\n\n" + block).length > CHUNK_SIZE && current) {
