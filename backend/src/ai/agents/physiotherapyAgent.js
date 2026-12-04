@@ -235,11 +235,16 @@ Answering rules:
       ? enforceGlossary(cleanReply)
       : { text: cleanReply, replacements: 0 };
   const finalReply = enforced.text;
+  // One source entry per document — multiple chunks of the same doc
+  // would render as repeated identical "Sources:" lines.
+  const uniqueSources = [
+    ...new Map(sources.map((s) => [String(s.documentId), s])).values(),
+  ];
   const assistantMsg = await AIMessage.create({
     conversation: conversation._id,
     role: "assistant",
     content: finalReply,
-    sources: sources.map((s) => ({
+    sources: uniqueSources.map((s) => ({
       documentId: s.documentId,
       chunkId: s.chunkId,
       title: s.title,
@@ -276,7 +281,7 @@ Answering rules:
     reply: finalReply,
     model: result.model,
     language: conversation.language,
-    sources: sources.map((s) => ({ title: s.title, url: s.sourceUrl })),
+    sources: uniqueSources.map((s) => ({ title: s.title, url: s.sourceUrl })),
     quota: result.quota,
   };
-};;;;;;;;;;;
+};;;;;;;;;;;;;

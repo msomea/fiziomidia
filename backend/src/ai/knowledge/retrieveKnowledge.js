@@ -80,7 +80,9 @@ export const retrieveKnowledge = async ({
     language,
     $text: { $search: searchQuery },
   })
-    .select("document content heading page chunkIndex documentId specialty conditionTags score")
+    .select(
+      "document content heading page chunkIndex documentId specialty conditionTags score",
+    )
     .sort({ score: { $meta: "textScore" } })
     .limit(cappedLimit * 2) // over-fetch, then specialty-boost + trim
     .lean();
@@ -93,14 +95,33 @@ export const retrieveKnowledge = async ({
       language: otherLang,
       $text: { $search: searchQuery },
     })
-      .select("document content heading page chunkIndex documentId specialty conditionTags score")
+      .select(
+        "document content heading page chunkIndex documentId specialty conditionTags score",
+      )
       .sort({ score: { $meta: "textScore" } })
       .limit(cappedLimit)
       .lean();
-    return attachSources(fallback, docById).slice(0, cappedLimit);
+    return capPerDocument(attachSources(fallback, docById), cappedLimit);
   }
 
-  return attachSources(chunks, docById, specialty).slice(0, cappedLimit);
+  return capPerDocument(attachSources(chunks, docById, specialty), cappedLimit);
+};
+
+// A single document can dominate $text results (many matching chunks).
+// Cap chunks per document so sources stay diverse, then trim to limit.
+const MAX_CHUNKS_PER_DOC = 2;
+const capPerDocument = (chunks, limit) => {
+  const perDoc = new Map();
+  const picked = [];
+  for (const c of chunks) {
+    const key = String(c.documentId || c.title);
+    const n = perDoc.get(key) || 0;
+    if (n >= MAX_CHUNKS_PER_DOC) continue;
+    perDoc.set(key, n + 1);
+    picked.push(c);
+    if (picked.length >= limit) break;
+  }
+  return picked;
 };
 
 /**
