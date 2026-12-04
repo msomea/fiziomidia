@@ -24,8 +24,9 @@ const LICENCE_RE =
   /(creative commons|all rights reserved|licensed under|licence:|license:|©\s*\d{4}|copyright\s+©|isbn\s*[:\d-])/i;
 const TOC_HEADING_RE =
   /^\s*(contents|table of contents|foreword|preface|acknowledg(e)?ments|abbreviations|list of (figures|tables|boxes))\b/im;
+// Allow multi-level numeric prefixes: "12 1.4        References"
 const REFERENCES_HEADING_RE =
-  /^\s*[\d.]*\s*(references|bibliography|further reading|selected readings|endnotes)\b/im;
+  /^[\d.\s\t]{0,20}(references|bibliography|further reading|selected readings|endnotes)\b/im;
 // Contributor lists / ethics declarations — never useful to the agent.
 // Unanchored: headings carry multi-level numbers ("18 1.3 Members of…")
 // and annex prefixes ("Annex 2. Summary of declarations of interest").
@@ -193,6 +194,26 @@ export const ingestDocument = async ({
     throw new Error("No content to ingest — text is empty");
   }
 
+  // Drop exact-duplicate chunks (e.g. repeated title pages)
+  const seen = new Set();
+  const uniqueChunks = chunks.filter((c) => {
+    const key = c.content.replace(/\s+/g, " ").trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  // Drop citation-dense chunks — references sections that spill onto
+  // continuation pages without a "References" heading survive page-level
+  // cleaning. A chunk that is mostly citation lines carries no clinical
+  // content worth retrieving.
+  const contentChunks = uniqueChunks.filter((c) => {
+    const lines = c.content.split("\n").filter((l) => l.trim());
+    if (lines.length < 4) return true; // short chunks: keep
+    const citationLines = lines.filter((l) => CITATION_RE.test(l)).length;
+    return citationLines / lines.length <= 0.5;
+  });
+
   const doc = await AIKnowledgeDocument.findOneAndUpdate(
     { documentId },
     {
@@ -206,7 +227,7 @@ export const ingestDocument = async ({
         source,
         fileRef,
         status,
-        chunkCount: chunks.length,
+        chunkCount: contentChunks.length,
       },
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -214,7 +235,7 @@ export const ingestDocument = async ({
 
   // Replace chunks atomically-ish: delete old, insert new
   await AIKnowledgeChunk.deleteMany({ document: doc._id });
-  const chunkDocs = chunks.map((c, i) => ({
+  const chunkDocs = contentChunks.map((c, i) => ({
     document: doc._id,
     documentId,
     specialty,
@@ -227,5 +248,5 @@ export const ingestDocument = async ({
   }));
   await AIKnowledgeChunk.insertMany(chunkDocs);
 
-  return { document: doc, chunkCount: chunks.length };
-};
+  return { document: doc, chunkCount: contentChunks.length };
+};;;;;;
