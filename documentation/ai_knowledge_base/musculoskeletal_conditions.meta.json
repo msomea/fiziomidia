@@ -1,0 +1,24 @@
+{
+  "documentId": "FM-KB-MS-0002",
+  "title": "Package of Interventions for Rehabilitation: Module 2 — Musculoskeletal Conditions (WHO, 2023)",
+  "specialty": "musculoskeletal",
+  "conditionTags": [
+    "musculoskeletal-conditions",
+    "low-back-pain",
+    "osteoarthritis",
+    "rheumatoid-arthritis",
+    "fractures"
+  ],
+  "language": "en",
+  "documentType": "guideline",
+  "targetAudience": ["professionals", "caregivers"],
+  "source": {
+    "organization": "World Health Organization",
+    "documentTitle": "Package of interventions for rehabilitation. Module 2. Musculoskeletal conditions",
+    "url": "https://www.who.int/publications/i/item/9789240071100",
+    "publicationDate": "2023-01-01",
+    "licence": "CC BY-NC-SA 3.0 IGO"
+  },
+  "fileRef": "documentation/ai_knowledge_base/musculoskeletal_conditions.pdf",
+  "status": "discovered"
+}

@@ -1,0 +1,25 @@
+{
+  "documentId": "FM-KB-NEU-0001",
+  "title": "Package of Interventions for Rehabilitation: Module 3 — Neurological Conditions (WHO, 2023)",
+  "specialty": "neurological",
+  "conditionTags": [
+    "neurological-conditions",
+    "stroke",
+    "parkinsons-disease",
+    "multiple-sclerosis",
+    "spinal-cord-injury",
+    "traumatic-brain-injury"
+  ],
+  "language": "en",
+  "documentType": "guideline",
+  "targetAudience": ["professionals", "caregivers"],
+  "source": {
+    "organization": "World Health Organization",
+    "documentTitle": "Package of interventions for rehabilitation. Module 3. Neurological conditions",
+    "url": "https://www.who.int/publications/i/item/9789240071131",
+    "publicationDate": "2023-01-01",
+    "licence": "CC BY-NC-SA 3.0 IGO"
+  },
+  "fileRef": "documentation/ai_knowledge_base/neurological_conditions.pdf",
+  "status": "discovered"
+}

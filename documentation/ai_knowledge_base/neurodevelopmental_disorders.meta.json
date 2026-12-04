@@ -1,0 +1,22 @@
+{
+  "documentId": "FM-KB-PED-0001",
+  "title": "Package of Interventions for Rehabilitation: Module 5 — Neurodevelopmental Disorders (WHO, 2023)",
+  "specialty": "pediatric",
+  "conditionTags": [
+    "autism-spectrum-disorder",
+    "intellectual-development-disorder",
+    "neurodevelopmental-disorders"
+  ],
+  "language": "en",
+  "documentType": "guideline",
+  "targetAudience": ["professionals", "caregivers"],
+  "source": {
+    "organization": "World Health Organization",
+    "documentTitle": "Package of interventions for rehabilitation. Module 5. Neurodevelopmental disorders",
+    "url": "https://www.who.int/publications/i/item/9789240071193",
+    "publicationDate": "2023-01-01",
+    "licence": "CC BY-NC-SA 3.0 IGO"
+  },
+  "fileRef": "documentation/WHO-NEURODEVELOPMENTAL.pdf",
+  "status": "discovered"
+}

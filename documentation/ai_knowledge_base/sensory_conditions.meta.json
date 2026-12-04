@@ -1,0 +1,23 @@
+{
+  "documentId": "FM-KB-SENS-0001",
+  "title": "Package of Interventions for Rehabilitation: Module 6 — Sensory Conditions (WHO, 2023)",
+  "specialty": "neurological",
+  "conditionTags": [
+    "sensory-impairment",
+    "vision-impairment",
+    "hearing-impairment",
+    "vestibular-disorders"
+  ],
+  "language": "en",
+  "documentType": "guideline",
+  "targetAudience": ["professionals", "caregivers"],
+  "source": {
+    "organization": "World Health Organization",
+    "documentTitle": "Package of interventions for rehabilitation. Module 6. Sensory conditions",
+    "url": "https://www.who.int/publications/i/item/9789240071223",
+    "publicationDate": "2023-01-01",
+    "licence": "CC BY-NC-SA 3.0 IGO"
+  },
+  "fileRef": "documentation/ai_knowledge_base/sensory_conditions.pdf",
+  "status": "discovered"
+}

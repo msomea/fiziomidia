@@ -1,0 +1,23 @@
+{
+  "documentId": "FM-KB-MH-0001",
+  "title": "Package of Interventions for Rehabilitation: Module 8 — Mental Health Conditions (WHO, 2023)",
+  "specialty": "general",
+  "conditionTags": [
+    "mental-health",
+    "depression",
+    "anxiety",
+    "psychosocial-rehabilitation"
+  ],
+  "language": "en",
+  "documentType": "guideline",
+  "targetAudience": ["professionals", "caregivers"],
+  "source": {
+    "organization": "World Health Organization",
+    "documentTitle": "Package of interventions for rehabilitation. Module 8. Mental health conditions",
+    "url": "https://www.who.int/publications/i/item/9789240071285",
+    "publicationDate": "2023-01-01",
+    "licence": "CC BY-NC-SA 3.0 IGO"
+  },
+  "fileRef": "documentation/ai_knowledge_base/mental_health_conditions.pdf",
+  "status": "discovered"
+}
