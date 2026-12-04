@@ -155,6 +155,10 @@ const attachSources = (chunks, docById, preferredSpecialty = null) => {
 /**
  * Format retrieved chunks as a context block for the LLM prompt.
  */
+// Cap per-chunk context size — full chunk text can make prompts huge
+// and slow Gemini generation (observed 30s+ responses).
+const MAX_CHUNK_CHARS = 1500;
+
 export const formatKnowledgeContext = (chunks, language = "sw") => {
   if (!chunks || chunks.length === 0) return "";
   const header =
@@ -162,7 +166,13 @@ export const formatKnowledgeContext = (chunks, language = "sw") => {
       ? "Taarifa zinazohusika kutoka kwa maktaba ya maarifa ya FizioMidia ( tumia tu kama mwongozo wa elimu, si uchunguzi wa matibabu):"
       : "Relevant information from the FizioMidia knowledge base (use only as educational guidance, not a medical diagnosis):";
   const body = chunks
-    .map((c, i) => `[Chanzo ${i + 1}: ${c.title}${c.heading ? ` — ${c.heading}` : ""}]\n${c.content}`)
+    .map((c, i) => {
+      const content =
+        c.content.length > MAX_CHUNK_CHARS
+          ? `${c.content.slice(0, MAX_CHUNK_CHARS)}…`
+          : c.content;
+      return `[Chanzo ${i + 1}: ${c.title}${c.heading ? ` — ${c.heading}` : ""}]\n${content}`;
+    })
     .join("\n\n---\n\n");
   return `${header}\n\n${body}`;
 };

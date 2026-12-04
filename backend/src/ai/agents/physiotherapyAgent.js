@@ -124,14 +124,17 @@ export const handleChat = async ({
   /* ---------- 2. Knowledge retrieval ($text over approved chunks) ---------- */
   let sources = [];
   let knowledgeContext = "";
+  let retrievalMs = 0;
   if (agentCfg.knowledgeRetrievalEnabled) {
     try {
+      const t0 = Date.now();
       sources = await retrieveKnowledge({
         query: message,
         language: conversation.language,
         limit: 5,
       });
       knowledgeContext = formatKnowledgeContext(sources, conversation.language);
+      retrievalMs = Date.now() - t0;
     } catch (err) {
       console.warn("Knowledge retrieval failed:", err.message);
     }
@@ -208,6 +211,7 @@ Answering rules:
       temperature: 0.5,
     });
 
+  const genStart = Date.now();
   let result = await runOnce();
   // One retry on transient provider failures (network blips, 503 demand
   // spikes, timeouts) — chat shouldn't 502 on a recoverable error.
@@ -284,6 +288,8 @@ Answering rules:
     details: {
       sourcesUsed: sources.length,
       glossaryReplacements: enforced.replacements,
+      retrievalMs,
+      generationMs: Date.now() - genStart,
     },
   });
 
