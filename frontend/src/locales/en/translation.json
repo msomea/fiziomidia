@@ -1397,6 +1397,8 @@
   "ai_col_specialty": "Specialty",
   "ai_approve": "Approve for AI",
   "ai_restrict": "Restrict",
+  "ai_delete": "Delete document",
+  "ai_doc_deleted": "Document deleted",
   "ai_no_documents": "No knowledge documents yet",
   "ai_status_approved": "Approved",
   "ai_status_discovered": "Discovered",

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
-import { RefreshCw, Upload, Bot, CalendarClock } from "lucide-react";
+import { RefreshCw, Upload, Bot, CalendarClock, Trash2 } from "lucide-react";
 import CollapsibleSection from "./CollapsibleSection";
 import SectionSkeleton from "./SectionSkeleton";
 import {
@@ -10,6 +10,7 @@ import {
   updateAIConfig,
   listKnowledgeDocuments,
   updateKnowledgeDocument,
+  deleteKnowledgeDocument,
   uploadKnowledgeDocument,
 } from "../../api/ai";
 import { DAYS, parseSchedule, buildCron } from "./aiSchedule";
@@ -218,6 +219,22 @@ export default function AiManagementSection() {
       load();
     } catch (err) {
       toast.error(err?.response?.data?.error || "Update failed");
+    }
+  };
+
+  const deleteDoc = async (doc) => {
+    if (
+      !window.confirm(
+        `Delete "${doc.title}" and all its retrieval chunks? This cannot be undone.`,
+      )
+    )
+      return;
+    try {
+      await deleteKnowledgeDocument(doc._id);
+      toast.success(t("ai_doc_deleted"));
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || "Delete failed");
     }
   };
 
@@ -520,6 +537,13 @@ export default function AiManagementSection() {
                         {t("ai_restrict")}
                       </button>
                     )}
+                    <button
+                      className="btn btn-xs btn-ghost text-error ml-1"
+                      title={t("ai_delete")}
+                      onClick={() => deleteDoc(d)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </td>
                 </tr>
               ))

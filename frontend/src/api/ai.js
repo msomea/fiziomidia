@@ -18,6 +18,11 @@ export const updateKnowledgeDocument = async (id, patch) => {
   return data;
 };
 
+export const deleteKnowledgeDocument = async (id) => {
+  const { data } = await API.delete(`${API_URL}/ai/knowledge/${id}`);
+  return data;
+};
+
 export const uploadKnowledgeDocument = async (formData) => {
   const { data } = await API.post(`${API_URL}/ai/knowledge/upload`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
