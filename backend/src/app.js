@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import "express-async-errors";
 import express from "express";
 import cors from "cors";
@@ -97,12 +98,18 @@ cron.schedule(
 
 expireSponsoredProductsJob();
 expireClinicPromotionsJob();
-registerForumScheduler().catch((err) =>
-  console.error("AI forum scheduler registration failed:", err),
-);
-registerAdminScheduler().catch((err) =>
-  console.error("AI admin scheduler registration failed:", err),
-);
+// AI schedulers query MongoDB at registration — defer until the
+// connection is open (connectDB runs after this module loads).
+const registerAISchedulers = () => {
+  registerForumScheduler().catch((err) =>
+    console.error("AI forum scheduler registration failed:", err),
+  );
+  registerAdminScheduler().catch((err) =>
+    console.error("AI admin scheduler registration failed:", err),
+  );
+};
+if (mongoose.connection.readyState === 1) registerAISchedulers();
+else mongoose.connection.once("open", registerAISchedulers);
 expirePTPromotionsJob();
 
 /* ---------------------------------- */
