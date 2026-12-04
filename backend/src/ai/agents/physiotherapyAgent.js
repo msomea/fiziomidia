@@ -202,10 +202,23 @@ Answering rules:
   const prompt = `${rawPrompt}\n\n${langInstruction}${formatRule}${termRule}${glossarySection}${siteKnowledge}${knowledgeBlock}`;
 
   /* ---------- 4. Call model ---------- */
-  const result = await runAgent("physiotherapy", prompt, {
-    maxOutputTokens: 800,
-    temperature: 0.5,
-  });
+  const runOnce = () =>
+    runAgent("physiotherapy", prompt, {
+      maxOutputTokens: 800,
+      temperature: 0.5,
+    });
+
+  let result = await runOnce();
+  // One retry on transient provider failures (network blips, 503 demand
+  // spikes, timeouts) — chat shouldn't 502 on a recoverable error.
+  if (
+    !result.ok &&
+    ["AI_TIMEOUT", "AI_NETWORK_ERROR", "AI_HTTP_503"].includes(result.code)
+  ) {
+    if (result.code === "AI_HTTP_503")
+      await new Promise((r) => setTimeout(r, 2000));
+    result = await runOnce();
+  }
 
   if (!result.ok) {
     await AIActivityLog.create({
